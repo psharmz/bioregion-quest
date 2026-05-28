@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Himalaya Bioregion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #eef1f8;
+    --muted: #9aa3bd;
+    --faint: #6f7892;
+    --accent: #f0b074;
+    --glass: rgba(15, 17, 29, 0.55);
+    --glass-brd: rgba(255, 255, 255, 0.09);
+    --serif: 'Spectral', Georgia, serif;
+    --sans: 'Space Grotesk', system-ui, sans-serif;
+    --mono: 'Space Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #05070f;
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  #root, .stage { position: fixed; inset: 0; }
+  .stage { overflow: hidden; }
+
+  /* ---------------- scene ---------------- */
+  .scene-wrap { position: absolute; inset: 0; }
+  .scene-svg { display: block; width: 100%; height: 100%; }
+
+  .layer { cursor: pointer; transition: opacity .55s ease, filter .55s ease; }
+  .has-active .layer { opacity: .38; filter: saturate(.4) brightness(.72); }
+  .has-active .layer.active {
+    opacity: 1;
+    filter: saturate(1.18) brightness(1.07) drop-shadow(0 -2px 26px rgba(190, 210, 255, .22));
+  }
+
+  .stars circle { animation: twinkle 4.5s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .25; } 50% { opacity: .85; } }
+
+  .cloud { animation: drift 46s linear infinite; }
+  @keyframes drift { from { transform: translateX(-4%); } to { transform: translateX(10%); } }
+
+  .fog { transition: opacity .4s ease; animation: breathe 14s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-2%); } }
+
+  /* ---------------- annotations (in-svg) ---------------- */
+  .annotations { opacity: 0; transition: opacity 1.3s ease .2s; }
+  .annotations.show { opacity: 1; }
+  .has-active .annotations.show { opacity: .28; }
+  .anc-label { font-family: var(--mono); font-size: 12px; letter-spacing: .22em; fill: rgba(228,234,248,.62); }
+  .anc-city { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; fill: var(--accent); }
+  .anc-dot { fill: var(--accent); }
+  .anc-line { stroke: rgba(228,234,248,.28); stroke-width: 1; stroke-dasharray: 2 4; }
+  .peak-line { stroke: rgba(232,240,255,.5); stroke-width: 1; }
+  .peak-dot { fill: #fff; }
+  .peak-name { font-family: var(--sans); font-weight: 600; font-size: 13px; letter-spacing: .2em; fill: #f3f6ff; }
+  .peak-sub { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; fill: rgba(228,234,248,.66); }
+
+  /* ---------------- overlays ---------------- */
+  .vignette, .grain { position: absolute; inset: 0; pointer-events: none; }
+  .vignette {
+    background:
+      radial-gradient(130% 95% at 50% 38%, transparent 52%, rgba(3,5,12,.5) 100%),
+      linear-gradient(to bottom, rgba(3,5,12,.45) 0%, transparent 22%),
+      linear-gradient(to top, rgba(3,5,12,.62) 0%, transparent 26%);
+    z-index: 2;
+  }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    opacity: .045; mix-blend-mode: overlay; z-index: 3;
+  }
+
+  /* ---------------- title ---------------- */
+  .title { position: absolute; top: 40px; left: 46px; z-index: 6; max-width: 430px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .28em;
+    color: var(--accent); margin-bottom: 18px;
+    opacity: 0; animation: fadeUp .9s ease .25s forwards;
+  }
+  .title h1 {
+    font-family: var(--serif); font-weight: 500; font-size: 58px; line-height: .98;
+    letter-spacing: -.015em; color: #f6f8ff;
+    opacity: 0; animation: fadeUp 1s ease .4s forwards;
+  }
+  .title h1 em { font-style: italic; font-weight: 400; color: var(--accent); }
+  .dek {
+    margin-top: 20px; font-size: 14.5px; line-height: 1.6; color: var(--muted);
+    max-width: 380px; text-wrap: pretty;
+    opacity: 0; animation: fadeUp 1s ease .62s forwards;
+    transition: opacity .35s ease;
+  }
+  .active-belt .dek { opacity: 0 !important; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  /* ---------------- legend ---------------- */
+  .legend {
+    position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+    z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    opacity: 0; animation: fadeUp 1s ease .8s forwards;
+  }
+  .legend-belts {
+    display: flex; gap: 6px; padding: 7px; border-radius: 14px;
+    background: var(--glass); border: 1px solid var(--glass-brd);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 50px -20px rgba(0,0,0,.7);
+  }
+  .lg-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 13px;
+    border: 1px solid transparent; border-radius: 9px; cursor: pointer;
+    background: transparent; color: var(--muted);
+    font-family: var(--sans); font-size: 12.5px; font-weight: 500;
+    letter-spacing: .01em; white-space: nowrap;
+    transition: color .25s, background .25s, border-color .25s;
+  }
+  .lg-item .sw { width: 11px; height: 11px; border-radius: 3px; flex: none;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset; transition: transform .25s, box-shadow .25s; }
+  .lg-item:hover, .lg-item.active { color: var(--ink); background: rgba(255,255,255,.06); }
+  .lg-item.active .sw { transform: scale(1.25); box-shadow: 0 0 0 1px rgba(255,255,255,.5) inset, 0 0 12px rgba(255,255,255,.25); }
+  .lg-item.pinned { border-color: rgba(240,176,116,.5); }
+
+  .legend-faults {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--faint);
+    max-width: 760px;
+  }
+  .lf-title { color: var(--accent); letter-spacing: .2em; }
+  .lf-item { color: rgba(154,163,189,.7); }
+  .lf-item b { color: var(--ink); font-weight: 700; margin-right: 3px; }
+
+  /* ---------------- info card ---------------- */
+  .infocard {
+    position: absolute; left: 46px; top: 206px; z-index: 7; width: 332px;
+    transform: translateX(-18px); opacity: 0; pointer-events: none;
+    padding: 22px 24px 20px; border-radius: 18px;
+    background: var(--glass); border: 1px solid var(--glass-brd);
+    backdrop-filter: blur(20px) saturate(1.2); -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    box-shadow: 0 22px 48px -26px rgba(0,0,0,.7);
+    transition: opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1);
+  }
+  .infocard.open { opacity: 1; transform: translateX(0); pointer-events: auto; }
+  .ic-top { display: flex; align-items: flex-start; gap: 13px; }
+  .ic-head { flex: 1; min-width: 0; }
+  .ic-sw { width: 16px; height: 16px; border-radius: 5px; margin-top: 5px; flex: none;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset, 0 0 16px rgba(255,255,255,.18); }
+  .ic-sub { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+  .ic-name { font-family: var(--serif); font-weight: 500; font-size: 27px; line-height: 1.05;
+    letter-spacing: -.01em; color: #f6f8ff; }
+  .ic-pin { flex: none; align-self: flex-start; margin-top: 2px; font-family: var(--mono);
+    font-size: 9px; letter-spacing: .14em; color: var(--accent);
+    border: 1px solid rgba(240,176,116,.4); border-radius: 5px; padding: 3px 6px; }
+  .ic-blurb { margin: 16px 0 18px; font-size: 14px; line-height: 1.58; color: #cbd2e6;
+    text-wrap: pretty; }
+  .ic-data { display: flex; flex-direction: column; gap: 12px;
+    border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; }
+  .ic-data > div { display: grid; grid-template-columns: 78px 1fr; gap: 12px; align-items: baseline; }
+  .ic-data dt { font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint); }
+  .ic-data dd { font-size: 13px; line-height: 1.45; color: var(--ink); }
+  .ic-data dd.mono { font-family: var(--mono); font-size: 12px; color: #d7dcf0; }
+
+  /* ---------------- controls ---------------- */
+  .controls { position: absolute; right: 30px; bottom: 30px; z-index: 6; display: flex; gap: 9px;
+    opacity: 0; animation: fadeUp 1s ease 1s forwards; }
+  .ctl {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 9px 15px; border-radius: 10px; color: var(--ink);
+    background: var(--glass); border: 1px solid var(--glass-brd);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    font-family: var(--sans); font-size: 12.5px; font-weight: 500; letter-spacing: .02em;
+    transition: background .25s, border-color .25s, transform .15s;
+  }
+  .ctl:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); }
+  .ctl:active { transform: translateY(1px); }
+  .ctl svg { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eyebrow, .title h1, .dek, .legend, .controls { opacity: 1 !important; animation: none !important; }
+    .stars circle, .cloud, .fog { animation: none !important; }
+  }
+
+  @media (max-width: 720px) {
+    .title { top: 24px; left: 22px; max-width: 78vw; }
+    .title h1 { font-size: 40px; }
+    .infocard { left: 14px; right: 14px; width: auto; top: auto; bottom: 150px;
+      transform: translateY(18px); }
+    .infocard.open { transform: translateY(0); }
+    .legend-belts { flex-wrap: wrap; justify-content: center; max-width: 94vw; }
+    .controls { bottom: auto; top: 22px; right: 16px; }
+  }
+</style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <!-- Geological belt data -->
+  <script>
+window.HIMALAYA = (function () {
+  const belts = [
+    {
+      id: 'sub',
+      name: 'Sub Himalaya',
+      sub: 'Siwalik foothills',
+      color: '#8C95A8',
+      rock: 'Cenozoic molasse — sandstone, mudstone & conglomerate',
+      elevation: '300 – 1,500 m',
+      age: 'Miocene–Pleistocene · ~16–1 Ma',
+      fault: 'MFT – MBT',
+      blurb: 'Young eroded debris of the rising range, shed southward onto the plains.',
+      base: 0.96, amp: 0.085, rough: 0.55, peaks: 9, seed: 12, snow: 0,
+    },
+    {
+      id: 'lesser',
+      name: 'Lesser Himalaya',
+      sub: 'Lower Himalayan sequence',
+      color: '#E2A23C',
+      rock: 'Proterozoic metasediments — slate, phyllite, quartzite & dolomite',
+      elevation: '1,500 – 3,000 m',
+      age: 'Paleo–Mesoproterozoic · ~1,800–850 Ma',
+      fault: 'MBT – MCT',
+      blurb: 'Folded ancient sediments thrust over the foothills along the Main Boundary Thrust.',
+      base: 0.91, amp: 0.20, rough: 0.62, peaks: 8, seed: 47, snow: 0,
+    },
+    {
+      id: 'greater',
+      name: 'Greater Himalaya',
+      sub: 'Higher Himalayan Crystallines',
+      color: '#A9C6DC',
+      rock: 'High-grade gneiss, schist, migmatite & leucogranite',
+      elevation: '> 5,000 m · peaks > 8,000 m',
+      age: 'Protolith Proterozoic · metamorphosed ~35–15 Ma',
+      fault: 'MCT – STDZ',
+      blurb: 'The crystalline core — Everest and Kangchenjunga ride this exhumed slab of deep crust.',
+      base: 0.87, amp: 0.62, rough: 0.92, peaks: 6, seed: 91, snow: 1,
+      peakLabel: { text: 'EVEREST', sub: '8,849 m', at: 0.42 },
+    },
+    {
+      id: 'tethyan',
+      name: 'Tethyan Himalaya',
+      sub: 'Tibetan Sedimentary Sequence',
+      color: '#9FC9A8',
+      rock: 'Marine limestone, shale & fossiliferous strata (ammonites)',
+      elevation: '4,000 – 6,000 m',
+      age: 'Neoproterozoic – Eocene',
+      fault: 'above STDZ',
+      blurb: 'A near-complete ocean record — seafloor sediments lifted onto the roof of the world.',
+      base: 0.81, amp: 0.34, rough: 0.6, peaks: 7, seed: 23, snow: 0.4,
+    },
+    {
+      id: 'indus',
+      name: 'Indus Suture Zone',
+      sub: 'Indus–Tsangpo Suture',
+      color: '#37B07A',
+      rock: 'Ophiolites & mélange — fragments of vanished Tethys ocean crust',
+      elevation: '~ 4,000 m valley',
+      age: 'India–Asia collision · ~55–50 Ma',
+      fault: 'the suture itself',
+      blurb: 'The scar where India welded to Asia, sealing an entire ocean shut.',
+      base: 0.77, amp: 0.14, rough: 0.45, peaks: 10, seed: 64, snow: 0,
+    },
+    {
+      id: 'gangdese',
+      name: 'Gangdese Batholiths',
+      sub: 'Trans-Himalayan / Ladakh batholith',
+      color: '#9D86CC',
+      rock: 'Calc-alkaline granitoids — granodiorite & diorite',
+      elevation: 'high arc terrain',
+      age: 'Andean-type arc · ~103–50 Ma',
+      fault: 'north of suture',
+      blurb: 'Roots of an Andean-type volcanic arc, fired by the subducting Tethys ocean.',
+      base: 0.735, amp: 0.30, rough: 0.7, peaks: 7, seed: 5, snow: 0.25,
+    },
+    {
+      id: 'trans',
+      name: 'Trans Himalaya',
+      sub: 'Karakoram · Ladakh · Zanskar',
+      color: '#CD6E93',
+      rock: 'Granitoids, gneiss & uplifted marine sediments',
+      elevation: '> 6,000 m · K2 8,611 m',
+      age: 'Mesozoic – Cenozoic',
+      fault: 'north of ISZ',
+      blurb: 'The arid northern ranges in the rain shadow, beyond the monsoon\'s reach.',
+      base: 0.705, amp: 0.5, rough: 0.85, peaks: 6, seed: 78, snow: 0.7,
+      peakLabel: { text: 'KARAKORAM', sub: 'K2 · 8,611 m', at: 0.66 },
+    },
+  ];
+
+  const faults = [
+    { code: 'MFT', name: 'Main Frontal Thrust' },
+    { code: 'MBT', name: 'Main Boundary Thrust' },
+    { code: 'MCT', name: 'Main Central Thrust' },
+    { code: 'STDZ', name: 'South Tibetan Detachment Zone' },
+  ];
+
+  return { belts, faults };
+})();
+  </script>
+
+  <!-- Ridge scene component -->
+  <script type="text/babel">
+(function () {
+  const { useRef, useEffect, useState, useLayoutEffect } = React;
+
+  const hexToRgb = (h) => {
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+  const HAZE   = [92, 104, 138];
+  const SHADOW = [10, 12, 26];
+  const SNOW   = [233, 241, 250];
+
+  function layerColors(belt, depth) {
+    const base  = hexToRgb(belt.color);
+    const faded = mix(base, HAZE, 0.10 + 0.42 * depth);
+    const bottom = mix(faded, SHADOW, 0.5);
+    const top = belt.snow > 0
+      ? mix(faded, SNOW, 0.3 + 0.5 * belt.snow)
+      : mix(faded, HAZE, 0.3 + 0.35 * depth);
+    return { top: rgb(top), bottom: rgb(bottom), rim: rgb(mix(top, SNOW, 0.5)) };
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const cosInterp = (a, b, f) => {
+    const ff = (1 - Math.cos(f * Math.PI)) / 2;
+    return a * (1 - ff) + b * ff;
+  };
+
+  function makeProfile(belt, R = 96) {
+    const rnd = mulberry32(belt.seed);
+    const P = belt.peaks;
+    const low = Array.from({ length: P }, () => rnd());
+    const HF = P * 5;
+    const high = Array.from({ length: HF }, () => rnd());
+    const sample = (arr, t) => {
+      const p = t * (arr.length - 1), i = Math.floor(p), f = p - i;
+      return cosInterp(arr[i], arr[Math.min(i + 1, arr.length - 1)], f);
+    };
+    const out = new Array(R);
+    let mn = Infinity, mx = -Infinity;
+    for (let k = 0; k < R; k++) {
+      const t = k / (R - 1);
+      let v = sample(low, t) * 0.72 + sample(high, t) * 0.3 * belt.rough;
+      v *= 0.55 + 0.45 * Math.sin(Math.min(Math.max(t, 0), 1) * Math.PI);
+      out[k] = v;
+      if (v < mn) mn = v; if (v > mx) mx = v;
+    }
+    for (let k = 0; k < R; k++) {
+      let v = (out[k] - mn) / (mx - mn || 1);
+      out[k] = Math.pow(v, 1.12);
+    }
+    return out;
+  }
+
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+  function RidgeScene({ belts, activeId, onHover, onPin, playKey, mode, reduced }) {
+    const wrapRef = useRef(null);
+    const layerRefs = useRef({});
+    const fogRef = useRef(null);
+    const [dims, setDims] = useState({ w: 1280, h: 720 });
+    const [risen, setRisen] = useState(false);
+    const profiles = useRef({});
+    const rafRef = useRef(0);
+    const Tref = useRef(0);
+    const prevKey = useRef(playKey);
+    const dimsRef = useRef(dims);
+    dimsRef.current = dims;
+
+    const N = belts.length;
+    const STAGGER = 0.15, DUR = 1.5;
+    const TOTAL = (N - 1) * STAGGER + DUR;
+
+    if (Object.keys(profiles.current).length === 0) {
+      belts.forEach((b) => (profiles.current[b.id] = makeProfile(b)));
+    }
+
+    useLayoutEffect(() => {
+      const el = wrapRef.current;
+      if (!el) return;
+      const ro = new ResizeObserver(() => {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.height) setDims({ w: r.width, h: r.height });
+      });
+      ro.observe(el);
+      return () => ro.disconnect();
+    }, []);
+
+    const buildPath = (belt, p, W, H) => {
+      const arr = profiles.current[belt.id];
+      const baseY = belt.base * H;
+      const amp = belt.amp * H;
+      const R = arr.length;
+      const STEP = Math.max(2, Math.floor(W / 160));
+      let d = '';
+      let started = false;
+      for (let x = 0; x <= W; x += STEP) {
+        const t = x / W;
+        const fi = t * (R - 1), i = Math.floor(fi), f = fi - i;
+        const hv = arr[i] + (arr[Math.min(i + 1, R - 1)] - arr[i]) * f;
+        const y = baseY - amp * p * hv;
+        d += (started ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+        started = true;
+      }
+      const ridge = d;
+      d += `L${W} ${H + 6} L0 ${H + 6} Z`;
+      return { fill: d, ridge };
+    };
+
+    const apply = (p_for) => {
+      const { w: W, h: H } = dimsRef.current;
+      belts.forEach((b, i) => {
+        const p = p_for(i);
+        const { fill, ridge } = buildPath(b, p, W, H);
+        const refs = layerRefs.current[b.id];
+        if (!refs) return;
+        if (refs.fill) refs.fill.setAttribute('d', fill);
+        if (refs.rim) refs.rim.setAttribute('d', ridge);
+      });
+    };
+
+    const applyT = (T) => {
+      apply((i) => {
+        const r = (N - 1 - i);
+        return easeOutCubic(Math.min(Math.max((T - r * STAGGER) / DUR, 0), 1));
+      });
+      if (fogRef.current) fogRef.current.style.opacity = Math.min(Math.max(T / TOTAL, 0), 1);
+    };
+
+    useEffect(() => {
+      cancelAnimationFrame(rafRef.current);
+      const target = mode === 'flat' ? 0 : TOTAL;
+      if (reduced) { Tref.current = target; applyT(target); setRisen(mode !== 'flat'); return; }
+      if (playKey !== prevKey.current) { Tref.current = 0; prevKey.current = playKey; }
+      setRisen(false);
+      const dir = target >= Tref.current ? 1 : -1;
+      let last = null;
+      const tick = (ts) => {
+        if (last === null) last = ts;
+        const dt = Math.min((ts - last) / 1000, 0.05); last = ts;
+        Tref.current += dir * dt;
+        if ((dir > 0 && Tref.current >= target) || (dir < 0 && Tref.current <= target)) Tref.current = target;
+        applyT(Tref.current);
+        if (Tref.current !== target) rafRef.current = requestAnimationFrame(tick);
+        else setRisen(mode !== 'flat');
+      };
+      rafRef.current = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(rafRef.current);
+    }, [playKey, mode, reduced]);
+
+    useEffect(() => { applyT(Tref.current); }, [dims]);
+
+    const { w: W, h: H } = dims;
+
+    const anchorFor = (belt) => {
+      const arr = profiles.current[belt.id];
+      let mi = 0;
+      for (let k = 1; k < arr.length; k++) if (arr[k] > arr[mi]) mi = k;
+      const t = mi / (arr.length - 1);
+      return { x: t * W, y: belt.base * H - belt.amp * H * arr[mi] };
+    };
+
+    return (
+      <div className={'scene-wrap' + (activeId ? ' has-active' : '')} ref={wrapRef}>
+        <svg className="scene-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`}
+             preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#070a1c" />
+              <stop offset="0.46" stopColor="#141733" />
+              <stop offset="0.74" stopColor="#33283f" />
+              <stop offset="1" stopColor="#4a3346" />
+            </linearGradient>
+            <radialGradient id="sun" cx="0.54" cy="0.30" r="0.55">
+              <stop offset="0" stopColor="#ffd9a8" stopOpacity="0.85" />
+              <stop offset="0.18" stopColor="#f0a96e" stopOpacity="0.45" />
+              <stop offset="0.5" stopColor="#c97a6a" stopOpacity="0.12" />
+              <stop offset="1" stopColor="#c97a6a" stopOpacity="0" />
+            </radialGradient>
+            <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="26" />
+            </filter>
+            <filter id="softer" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="40" />
+            </filter>
+            {belts.map((b, i) => {
+              const c = layerColors(b, i / (N - 1));
+              const baseY = b.base * H, topY = b.base * H - b.amp * H;
+              return (
+                <linearGradient key={b.id} id={`g-${b.id}`}
+                  gradientUnits="userSpaceOnUse" x1="0" y1={topY} x2="0" y2={baseY}>
+                  <stop offset="0" stopColor={c.top} />
+                  <stop offset="1" stopColor={c.bottom} />
+                </linearGradient>
+              );
+            })}
+          </defs>
+
+          <rect x="0" y="0" width={W} height={H} fill="url(#sky)" />
+          <rect x="0" y="0" width={W} height={H} fill="url(#sun)" />
+
+          <g className="stars">
+            {Array.from({ length: 46 }).map((_, k) => {
+              const r2 = mulberry32(k * 999 + 7);
+              const x = r2() * W, y = r2() * H * 0.46, s = 0.5 + r2() * 1.1;
+              return <circle key={k} cx={x} cy={y} r={s} fill="#dfe6ff"
+                style={{ animationDelay: (r2() * 4).toFixed(2) + 's',
+                         opacity: 0.2 + r2() * 0.5 }} />;
+            })}
+          </g>
+
+          <g className="cloud" filter="url(#softer)">
+            <ellipse cx={W * 0.16} cy={H * 0.30} rx={W * 0.13} ry={H * 0.05} fill="#aeb8d8" opacity="0.16" />
+            <ellipse cx={W * 0.26} cy={H * 0.26} rx={W * 0.10} ry={H * 0.045} fill="#c3cbe6" opacity="0.13" />
+          </g>
+
+          {[...belts].reverse().map((b, ri) => {
+            const i = N - 1 - ri;
+            const c = layerColors(b, i / (N - 1));
+            return (
+              <g key={b.id}
+                 className={'layer layer-' + b.id + (b.id === activeId ? ' active' : '')}
+                 onMouseEnter={() => onHover(b.id)}
+                 onMouseLeave={() => onHover(null)}
+                 onClick={() => onPin(b.id)}>
+                <path ref={(el) => (layerRefs.current[b.id] = { ...(layerRefs.current[b.id] || {}), fill: el })}
+                      fill={`url(#g-${b.id})`} d="" />
+                {b.snow > 0.45 && (
+                  <path className="rim"
+                        ref={(el) => (layerRefs.current[b.id] = { ...(layerRefs.current[b.id] || {}), rim: el })}
+                        fill="none" stroke={c.rim} strokeWidth="2"
+                        strokeLinejoin="round" strokeOpacity="0.7" d="" />
+                )}
+              </g>
+            );
+          })}
+
+          <g ref={fogRef} className="fog" style={{ opacity: 0 }}>
+            {[0.80, 0.745, 0.70].map((yf, k) => (
+              <ellipse key={k} cx={W * (0.4 + k * 0.12)} cy={H * yf}
+                       rx={W * 0.6} ry={H * 0.045} fill="#cdd6ee"
+                       opacity={0.16 - k * 0.03} filter="url(#soft)" />
+            ))}
+          </g>
+
+          <g className={'annotations' + (risen ? ' show' : '')}>
+            <g className="anchor">
+              <text x={W * 0.04} y={H * 0.965} className="anc-label">INDO–GANGETIC PLAIN</text>
+              <circle cx={W * 0.18} cy={H * 0.95} r="3" className="anc-dot" />
+              <text x={W * 0.18 + 9} y={H * 0.95 + 4} className="anc-city">DELHI</text>
+            </g>
+            <g className="anchor right">
+              <text x={W * 0.96} y={H * 0.135} className="anc-label" textAnchor="end">TIBETAN PLATEAU</text>
+              <line x1={W * 0.62} y1={H * 0.145} x2={W * 0.955} y2={H * 0.145} className="anc-line" />
+            </g>
+
+            {belts.filter((b) => b.peakLabel).map((b) => {
+              const a = anchorFor(b);
+              const up = a.y - H * 0.10;
+              return (
+                <g key={b.id} className="peak-anno">
+                  <line x1={a.x} y1={a.y} x2={a.x} y2={up} className="peak-line" />
+                  <circle cx={a.x} cy={a.y} r="2.5" className="peak-dot" />
+                  <text x={a.x} y={up - 16} className="peak-name" textAnchor="middle">{b.peakLabel.text}</text>
+                  <text x={a.x} y={up - 2} className="peak-sub" textAnchor="middle">{b.peakLabel.sub}</text>
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  window.RidgeScene = RidgeScene;
+})();
+  </script>
+
+  <!-- App layer: title, legend, info card, controls -->
+  <script type="text/babel">
+(function () {
+  const { useState, useEffect, useRef } = React;
+  const { belts, faults } = window.HIMALAYA;
+
+  function TitleBlock() {
+    return (
+      <header className="title">
+        <div className="eyebrow">GEOLOGICAL CROSS-SECTION · SOUTH → NORTH</div>
+        <h1>The Himalaya<br /><em>Bioregion</em></h1>
+        <p className="dek">
+          Seven tectonic belts, stacked from the Indo-Gangetic plain to the Tibetan plateau —
+          the collision record of India driving into Asia. Hover a belt to read its story.
+        </p>
+      </header>
+    );
+  }
+
+  function Legend({ activeId, pinnedId, onHover, onPin }) {
+    return (
+      <div className="legend">
+        <div className="legend-belts">
+          {belts.map((b) => (
+            <button key={b.id}
+              className={'lg-item' + (b.id === activeId ? ' active' : '') + (b.id === pinnedId ? ' pinned' : '')}
+              onMouseEnter={() => onHover(b.id)}
+              onMouseLeave={() => onHover(null)}
+              onClick={() => onPin(b.id)}>
+              <span className="sw" style={{ background: b.color }} />
+              <span className="lg-name">{b.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="legend-faults">
+          <span className="lf-title">THRUST FAULTS</span>
+          {faults.map((f) => (
+            <span key={f.code} className="lf-item" title={f.name}>
+              <b>{f.code}</b> {f.name}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function InfoCard({ belt, pinned }) {
+    const [shown, setShown] = useState(null);
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+      if (belt) { setShown(belt); setOpen(true); }
+      else { setOpen(false); }
+    }, [belt]);
+    if (!shown) return null;
+    const b = shown;
+    return (
+      <aside className={'infocard' + (open ? ' open' : '')}>
+        <div className="ic-top">
+          <span className="ic-sw" style={{ background: b.color }} />
+          <div className="ic-head">
+            <div className="ic-sub">{b.sub}</div>
+            <h2 className="ic-name">{b.name}</h2>
+          </div>
+          {pinned && <span className="ic-pin">PINNED</span>}
+        </div>
+        <p className="ic-blurb">{b.blurb}</p>
+        <dl className="ic-data">
+          <div><dt>Rock</dt><dd>{b.rock}</dd></div>
+          <div><dt>Elevation</dt><dd className="mono">{b.elevation}</dd></div>
+          <div><dt>Age</dt><dd className="mono">{b.age}</dd></div>
+          <div><dt>Bounding</dt><dd className="mono">{b.fault}</dd></div>
+        </dl>
+      </aside>
+    );
+  }
+
+  function Controls({ mode, onReplay, onToggle }) {
+    return (
+      <div className="controls">
+        <button className="ctl" onClick={onReplay} title="Replay the rise">
+          <svg viewBox="0 0 24 24" width="15" height="15"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4" /></svg>
+          Replay
+        </button>
+        <button className="ctl" onClick={onToggle} title="Flatten or raise the range">
+          {mode === 'flat'
+            ? <><svg viewBox="0 0 24 24" width="15" height="15"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M2 19 9 8l4 5 3-4 6 10z" /></svg>Raise</>
+            : <><svg viewBox="0 0 24 24" width="15" height="15"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M3 18h18" /></svg>Flatten</>}
+        </button>
+      </div>
+    );
+  }
+
+  function App() {
+    const [hoveredId, setHoveredId] = useState(null);
+    const [pinnedId, setPinnedId] = useState(null);
+    const [playKey, setPlayKey] = useState(0);
+    const [mode, setMode] = useState('rise');
+    const reduced = useRef(window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches).current;
+
+    const activeId = hoveredId || pinnedId;
+    const activeBelt = belts.find((b) => b.id === activeId) || null;
+
+    const handlePin = (id) => setPinnedId((p) => (p === id ? null : id));
+    const replay = () => { setMode('rise'); setPlayKey((k) => k + 1); };
+    const toggle = () => setMode((m) => (m === 'flat' ? 'rise' : 'flat'));
+
+    return (
+      <div className={'stage' + (activeId ? ' active-belt' : '')}>
+        <RidgeScene
+          belts={belts}
+          activeId={activeId}
+          mode={mode}
+          playKey={playKey}
+          reduced={reduced}
+          onHover={setHoveredId}
+          onPin={handlePin} />
+        <div className="vignette" />
+        <div className="grain" />
+        <TitleBlock />
+        <Controls mode={mode} onReplay={replay} onToggle={toggle} />
+        <InfoCard belt={activeBelt} pinned={!!pinnedId && pinnedId === activeId} />
+        <Legend activeId={activeId} pinnedId={pinnedId} onHover={setHoveredId} onPin={handlePin} />
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+})();
+  </script>
+</body>
+</html>
