@@ -5,6 +5,39 @@
 (function () {
   const { useState, useEffect, useRef } = React;
 
+  // per-issue highlight colour (icon + active underline)
+  const TAB_COLORS = {
+    water: '#5AA9E6',        // blue
+    waste: '#E0594E',        // red
+    livelihoods: '#5DB87A',  // green
+  };
+
+  // field-journal line glyphs, one per issue (stroke = currentColor)
+  const ICONS = {
+    water: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3s-6.5 7.2-6.5 11.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 3 12 3Z" />
+      </svg>
+    ),
+    waste: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+        <path d="M6.5 7l.9 12.1a1 1 0 0 0 1 .9h7.2a1 1 0 0 0 1-.9L17.5 7" />
+        <path d="M10 11v6M14 11v6" />
+      </svg>
+    ),
+    livelihoods: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 21v-8" />
+        <path d="M12 13c0-3-2.6-5-6-5 0 3 2.6 5 6 5Z" />
+        <path d="M12 13c0-3.4 2.6-6 6-6 0 3.4-2.6 6-6 6Z" />
+      </svg>
+    ),
+  };
+
   function IssuesView({ initialOpen }) {
     const issues = window.HIMALAYA.issues;
     const [openId, setOpenId] = useState(() => initialOpen || null);
@@ -28,8 +61,9 @@
               {tabs.map((it) => (
                 <button key={it.id} role="tab" aria-selected={openId === it.id}
                   className={'issue-tab' + (openId === it.id ? ' is-active' : '')}
-                  style={{ '--strip': it.strip }}
+                  style={{ '--strip': it.strip, '--tab': TAB_COLORS[it.id] }}
                   onClick={() => setOpenId(openId === it.id ? null : it.id)}>
+                  {ICONS[it.id] && <span className="i-ico" aria-hidden="true">{ICONS[it.id]}</span>}
                   <span className="i-title">{it.title}</span>
                 </button>
               ))}

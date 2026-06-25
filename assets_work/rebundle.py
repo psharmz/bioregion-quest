@@ -419,8 +419,306 @@ CSS = """
   }
   @keyframes ic-thread-in { to { opacity: 1; transform: translateY(0); } }
 """
+# --- embed the three expedition typefaces as base64 @font-face (single file, no CDN) ---
+# (TTF embedded directly; fontTools/brotli unavailable here to make woff2.)
+FONTSPEC = os.path.join(ROOT, '_fontspec')
+FONT_FACES = [
+    ('Lizbeth',    'Lizbeth.ttf'),
+    ('NotFond',    'NotFondOfFont.ttf'),
+    ('TradeWinds', 'TradeWinds-Regular.ttf'),
+]
+font_css = '\n  /* ---- embedded expedition typefaces (base64, no network) ---- */\n'
+for fam, fn in FONT_FACES:
+    b64 = base64.b64encode(open(os.path.join(FONTSPEC, fn), 'rb').read()).decode()
+    font_css += ("  @font-face { font-family: '%s'; font-style: normal; font-weight: 400 700;"
+                 " font-display: swap; src: url(data:font/ttf;base64,%s) format('truetype'); }\n"
+                 % (fam, b64))
+
+# --- DARK FIELD-JOURNAL THEME -------------------------------------------------
+# Retunes every token and re-keys the light template for "after dark at altitude".
+# Injected LAST (after all three base <style> blocks) so it overrides cleanly.
+THEME = """
+  /* ============================================================ *
+   *  DARK "FIELD-JOURNAL AT ALTITUDE" THEME
+   *  Near-black ground, one ember light, glacial cyan counterpoint.
+   * ============================================================ */
+  :root {
+    --bg:       #0E0F12;   /* page ground, near-black, cool cast */
+    --panel:    #15171B;   /* cards / solid glass panels */
+    --panel-2:  #1B1E23;   /* raised insets, figure bands */
+    --line:     #2A2C31;   /* hairlines, borders, dividers */
+    --ink:      #E9E6DF;   /* warm off-white body (>=16:1 on --bg) */
+    --faint:    #8A8F99;   /* muted labels, captions */
+    --muted:    #B7BCC6;   /* secondary body text (>=9:1 on --bg) */
+    --accent:    #A375E8;       /* primary light — violet */
+    --accent-rgb: 163, 117, 232; /* same, as an rgb triplet for glows/tints */
+    --accent-2:  #6FB7C9;       /* GLACIAL cyan — cold counterpoint, rare */
+    --glass:     #15171B;  /* re-point: solid dark, not pastel glass */
+    --glass-brd: #2A2C31;
+    /* three expressive faces + one quiet body face */
+    --display: 'Lizbeth', system-ui, sans-serif;   /* headlines, swagger */
+    --label:   'NotFond', ui-monospace, monospace; /* field-notebook data */
+    --stamp:   'TradeWinds', system-ui, cursive;   /* rare wax-seal accent */
+    --mono:    'NotFond', ui-monospace, monospace; /* re-point: all data reads as logged */
+    --serif:   'Spectral', Georgia, serif;         /* quiet legible captions/notes */
+    --sans:    'Space Grotesk', system-ui, sans-serif; /* quiet legible body copy */
+  }
+  body { background: var(--bg); color: var(--ink); }
+
+  /* overlays: invert to deepen depth on dark rather than haze on light */
+  .vignette { z-index: 2; background:
+    radial-gradient(135% 100% at 50% 36%, transparent 48%, rgba(0,0,0,.62) 100%),
+    linear-gradient(to top, rgba(0,0,0,.42) 0%, transparent 26%); }
+  .grain { opacity: .07; mix-blend-mode: overlay; }
+
+  /* ================= HEADER — deliberate top bar ================= */
+  /* wordmark anchored left, switcher a distinct right cluster; the hero
+     reflows/restacks on narrow widths instead of being clipped by the tabs. */
+  .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 9;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 24px; padding: 32px 42px 26px; pointer-events: none;
+    /* scrim so long panels fade cleanly under the wordmark while scrolling */
+    background: linear-gradient(to bottom,
+      rgba(14,15,18,.97) 0%, rgba(14,15,18,.88) 46%, rgba(14,15,18,0) 100%); }
+  .topbar > * { pointer-events: auto; }
+  .title { position: static; max-width: none; flex: 1 1 auto; min-width: 0; }
+  .title-stamp { display: block; font-family: var(--stamp); color: var(--accent);
+    font-size: 20px; line-height: 1; letter-spacing: .01em; margin: 0 0 12px 2px;
+    text-shadow: 0 0 20px rgba(var(--accent-rgb),.4);
+    opacity: 0; animation: fadeUp .9s ease .2s forwards; }
+  .title h1 { font-family: var(--display); font-weight: 700; color: var(--ink);
+    font-size: clamp(40px, 6.2vw, 74px); line-height: .9; letter-spacing: -.01em; }
+  .title h1 em { font-style: normal; font-weight: 700; color: var(--accent); }
+  .dek { color: var(--muted); }
+
+  /* view switcher: a dark control-panel object */
+  .views { position: static; flex: 0 0 auto; align-self: flex-start;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 12px 32px -18px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.04); }
+  .vw { font-family: var(--display); font-weight: 700; letter-spacing: .04em;
+    font-size: 13px; color: var(--faint); }
+  .vw:hover { color: var(--ink); background: rgba(255,255,255,.05); }
+  .vw.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  .vw-k { font-family: var(--label); font-size: 10px; color: var(--accent); opacity: .75; }
+  @media (max-width: 720px) {
+    .topbar { flex-wrap: wrap; gap: 14px; padding: 20px 16px 0; }
+    .views { order: 2; }
+  }
+
+  /* ================= info card ================= */
+  .infocard { background: var(--panel); border: 1px solid var(--line);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 26px 60px -32px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04); }
+  /* far-west countries (Pakistan, Afghanistan): right-align the card so it
+     never covers the country on the left of the relief map */
+  .infocard--right { left: auto; right: 42px; transform: translateX(18px); z-index: 8; }
+  .infocard--right.open { transform: translateX(0); }
+  @media (max-width: 720px) { .infocard--right { left: 14px; right: 14px; } }
+  .ic-name { font-family: var(--display); font-weight: 700; color: var(--ink); }
+  .ic-sub { color: var(--accent); }
+  .ic-blurb { color: var(--ink); }
+  .ic-data { border-top-color: var(--line); }
+  .ic-data dt { color: var(--faint); }
+  .ic-data dd { color: var(--ink); }
+  .ic-data dd.mono { color: var(--muted); }
+  .ic-sw { box-shadow: 0 0 0 1px rgba(255,255,255,.22) inset; }
+  .ic-pin { color: var(--accent); border-color: rgba(var(--accent-rgb),.45); }
+  .ic-tags-t { color: var(--faint); }
+  .ic-tag { color: var(--accent); border-color: rgba(var(--accent-rgb),.4); background: rgba(var(--accent-rgb),.1); }
+  .ic-tag:hover { background: rgba(var(--accent-rgb),.22); }
+  .ic-hint { color: var(--faint); }
+  .ic-threads { border-top-color: var(--line); }
+  .ic-threads-t { color: var(--faint); }
+  .ic-thread-eyebrow { color: var(--accent); }
+  .ic-thread-x { color: var(--ink); }
+  .infocard::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); }
+  .infocard:hover::-webkit-scrollbar-thumb { background: rgba(255,255,255,.24); }
+
+  /* ================= legend / controls / off-map rail ================= */
+  .legend-belts { background: var(--panel); border: 1px solid var(--line);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 18px 50px -26px rgba(0,0,0,.85); }
+  .lg-item { color: var(--muted); }
+  .lg-item:hover, .lg-item.active { color: var(--ink); background: rgba(255,255,255,.06); }
+  .lg-div { background: rgba(255,255,255,.12); }
+  .lf-title { color: var(--accent); }
+  .lf-item { color: var(--faint); }
+  .lf-item b { color: var(--ink); }
+  .ctl { background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+    backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .ctl:hover { background: rgba(255,255,255,.07); border-color: var(--line); }
+  .ctl svg { color: var(--accent); }
+  .offmap { background: var(--panel); border: 1px solid var(--line);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 18px 50px -28px rgba(0,0,0,.82); }
+  .offmap-t { color: var(--faint); }
+  .offmap-c:hover, .offmap-c.on { background: rgba(255,255,255,.06); border-color: var(--line); }
+  .offmap-n { color: var(--ink); }
+  .offmap-n small { color: var(--faint); }
+
+  /* ================= relief map (Countries): dark, duotoned ================= */
+  .cmap-img { filter: brightness(.4) contrast(1.08) saturate(.6) sepia(.08); }
+  .cmap-shade { position: absolute; inset: 0; pointer-events: none; z-index: 1; background:
+    radial-gradient(120% 92% at 50% 42%, transparent 44%, rgba(8,9,12,.78) 100%),
+    linear-gradient(180deg, rgba(8,9,12,.55), rgba(8,9,12,0) 28%, rgba(8,9,12,.6)); }
+  .cmap-svg { z-index: 2; }
+  .cmap-arc-halo { stroke: rgba(8,9,12,.85); stroke-width: 7; }
+  .cmap-arc { stroke: var(--accent); stroke-width: 2.6; filter: drop-shadow(0 0 6px rgba(var(--accent-rgb),.5)); }
+  .cmap-label { font-family: var(--label); font-weight: 600; fill: var(--ink);
+    paint-order: stroke; stroke: rgba(8,9,12,.92); stroke-width: 3.6px; }
+  .cmap-label:not(.hot) { fill: var(--faint); }
+  .cmap-label.hot:hover { fill: var(--accent); }
+  .cmap-feature { fill: var(--accent-2); stroke: rgba(8,9,12,.85); }
+
+  /* ================= 3D strata scene: flip dark-on-light labels ================= */
+  .zone-label { fill: var(--ink); stroke: rgba(8,9,12,.62); }
+  .country-name { fill: var(--accent); stroke: rgba(8,9,12,.6); }
+  .map-city-label { fill: var(--ink); stroke: rgba(8,9,12,.7); }
+  .map-city-dot { fill: var(--ink); stroke: rgba(8,9,12,.85); }
+  .map-peak-tri { fill: var(--ink); }
+  .map-peak { fill: var(--ink); stroke: rgba(8,9,12,.7); }
+  .map-furn { fill: var(--faint); }
+  .map-furn-line, .map-furn-tri { stroke: var(--faint); fill: var(--faint); }
+  .map-river-label { fill: var(--accent-2); }
+  .anc-label { fill: rgba(233,230,223,.6); }
+  .fault-code { stroke: rgba(8,9,12,.55); }
+
+  /* ================= issues: stationary, edge-anchored nav (dark) ================= */
+  /* fixed top, never vertically centered -> no leap when a panel opens */
+  .issues { display: block; place-items: unset; padding: 200px 42px 64px; }
+  .issues-head { width: min(1100px, 94vw); margin: 0 auto; align-items: flex-start; }
+  .issues-tabs { width: 100%; margin: 0; }
+  .issues-tabs-track { justify-content: flex-start; width: auto; min-width: 0;
+    margin: 0; gap: 30px; }
+  .issue-tab { align-items: center; }
+  .issue-tab .i-title { font-family: var(--display); font-weight: 700; color: var(--faint); }
+  .issue-tab:hover .i-title, .issue-tab:focus-visible .i-title { color: var(--ink); }
+  .issue-tab.is-active .i-title { color: var(--ink); }
+  .issue-tab .i-ico { flex: none; width: 1.05em; height: 1.05em; margin-right: .5em;
+    font-size: clamp(17px, 2.1vw, 25px); color: var(--tab, var(--accent)); opacity: .82;
+    transition: opacity .2s ease; }
+  .issue-tab .i-ico svg { width: 100%; height: 100%; display: block; }
+  .issue-tab:hover .i-ico, .issue-tab:focus-visible .i-ico,
+  .issue-tab.is-active .i-ico { opacity: 1; }
+  .issue-tab::after { background: var(--tab, var(--accent)); }
+  .issue-tab.is-active::after { box-shadow: 0 0 14px -1px var(--tab, var(--accent)); }
+  .issues-case-row { justify-content: flex-start; }
+  .issue-case { background: var(--panel); border: 1px solid var(--line); }
+  .issue-case:hover { background: var(--panel-2); border-color: var(--line); }
+  .issue-case.is-active { background: var(--panel-2); border-color: var(--accent); }
+  .issue-case-t { font-family: var(--serif); color: var(--ink); }
+  .issue-case-arrow { color: var(--accent); }
+  .issue-inline { justify-content: flex-start; width: min(1100px, 94vw); margin: 30px auto 0; }
+  @media (max-width: 720px) { .issues { padding: 150px 16px 40px; } }
+
+  /* ================= panels (generic issue + polycrisis) ================= */
+  .issues .issue-panel, .polycrisis-view .issue-panel {
+    background: transparent; border: 0; box-shadow: none; padding: 0; }
+  .strip { box-shadow: 0 0 22px -6px rgba(var(--accent-rgb),.4); filter: saturate(1.25) brightness(1.06); }
+  .i-kicker { color: var(--accent); }
+  .i-h { font-family: var(--display); font-weight: 700; color: var(--ink); }
+  .i-p { color: var(--ink); }
+  .i-fig b { font-family: var(--label); color: var(--accent); }
+  .i-fig span { color: var(--faint); }
+  .i-section-t { color: var(--accent); }
+  .i-point { color: var(--muted); }
+  .i-point-lead { color: var(--ink); }
+  .i-bycountry { border-color: var(--line); }
+  .i-cty-text { color: var(--muted); }
+  .i-drivers-t { color: var(--faint); }
+  .i-drivers li { color: var(--muted); border-color: var(--line); background: var(--panel-2); }
+  .i-link { color: var(--accent); border-color: rgba(var(--accent-rgb),.4); background: rgba(var(--accent-rgb),.1); }
+  .i-link:hover { background: rgba(var(--accent-rgb),.2); }
+  .i-close { color: var(--faint); }
+  .i-close:hover { color: var(--ink); }
+  .issue-card { background: var(--panel); border: 1px solid var(--line);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 16px 40px -26px rgba(0,0,0,.85); }
+  .i-title { font-family: var(--display); font-weight: 700; color: var(--ink); }
+  .i-dek { color: var(--muted); }
+  .issue-backdrop { background: rgba(8,9,12,.72); }
+
+  /* ================= water / case-study panel (dark) ================= */
+  .wp-h { font-family: var(--display); font-weight: 700; color: var(--ink); }
+  .wp-dek { font-family: var(--label); color: var(--accent-2); }
+  .wp-sec-t { color: var(--accent-2); background: var(--panel-2); }
+  .wp-sec-t-amber { color: var(--accent); background: rgba(var(--accent-rgb),.14); }
+  .wp-cty { background: color-mix(in srgb, var(--c) 16%, var(--panel));
+    border-color: color-mix(in srgb, var(--c) 42%, transparent);
+    box-shadow: 0 12px 28px -20px rgba(0,0,0,.75); }
+  .wp-cty-n { color: color-mix(in srgb, var(--c) 50%, var(--ink)); }
+  .wp-cty-x { color: var(--muted); }
+  .wp .wp-cty-x { color: var(--muted); }
+  .wp-brief-sec { border-top-color: var(--line); }
+  .wp-brief-h { font-family: var(--display); font-weight: 700; color: var(--ink); }
+  .wp-brief-p { color: var(--ink); }
+  .wp-up { background: #14303F; color: #CFE6EF; box-shadow: 0 16px 30px -20px rgba(0,0,0,.7); }
+  .wp-down { background: var(--accent); color: #140F0C; box-shadow: 0 14px 26px -16px rgba(0,0,0,.7); }
+  .wp-acard { border-color: var(--line); box-shadow: 0 12px 28px -20px rgba(0,0,0,.7); }
+  .wp-acard:nth-child(1) { background: var(--panel-2); }
+  .wp-acard:nth-child(2) { background: var(--panel-2); }
+  .wp-acard b { font-family: var(--display); font-weight: 700; color: var(--ink); }
+  .wp-acard span { color: var(--muted); }
+  .wp-drivers li { color: var(--muted); border-color: var(--line); background: var(--panel-2); }
+  .wp .wp-drivers-list li { color: var(--ink); }
+  .wp .wp-drivers-list li::before { background: var(--accent); }
+
+  /* photo cards: dark plates, photos duotoned to sit IN the dark */
+  .wp .wp-cty--photo { background: color-mix(in srgb, var(--c) 14%, var(--panel));
+    border-color: color-mix(in srgb, var(--c) 40%, transparent);
+    box-shadow: 0 16px 36px -24px rgba(0,0,0,.85); }
+  .wp .wp-cty--photo:hover { box-shadow: 0 24px 50px -24px rgba(0,0,0,.92); }
+  .wp-photo-frame { background: var(--panel-2); }
+  .wp-photo-img { filter: saturate(.82) brightness(.9) contrast(1.03); }
+  .wp-plate-credit { color: var(--faint); }
+  .wp-photo-cap { color: var(--ink); }
+  .wp-duo-frame { background: var(--panel-2); border-color: var(--line);
+    box-shadow: 0 16px 36px -24px rgba(0,0,0,.85); }
+  .wp-duo-img { filter: saturate(.82) brightness(.9) contrast(1.03); }
+  .wp-duo-credit { color: var(--faint); }
+  .wp-duo-t { color: var(--ink); }
+  .wp .wp-cty--flip .wp-face--front { background: color-mix(in srgb, var(--c) 14%, var(--panel));
+    border-color: color-mix(in srgb, var(--c) 40%, transparent);
+    box-shadow: 0 16px 36px -24px rgba(0,0,0,.85); }
+
+  /* ================= case-study report (dark) ================= */
+  .cs-h { font-family: var(--display); font-weight: 700; color: var(--ink); border-top-color: var(--line); }
+  .cs-sub { color: var(--accent); }
+  .cs-body .wp-brief-p { color: var(--ink); }
+  .cs-figs-t { color: var(--faint); }
+  .cs-note { color: var(--ink); }
+  .cs-point::before { background: var(--accent); }
+
+  /* specificity guards — match the compound selectors in the layout CSS above
+     so dark text never loses to the original light-theme colours */
+  .wp .wp-brief-h { font-family: var(--display); font-weight: 700; color: var(--ink); }
+  .wp .wp-brief-p { color: var(--ink); }
+  .wp .wp-brief-sec { border-top-color: var(--line); }
+  .wp .wp-cty--photo .wp-cty-x { color: var(--muted); }
+  .wp .wp-cty--photo .wp-cty-n { color: color-mix(in srgb, var(--c) 50%, var(--ink)); }
+  .wp .i-close { background: var(--panel-2); color: var(--faint);
+    box-shadow: 0 0 0 1px var(--line); }
+  .wp .i-close:hover { color: var(--ink); }
+  .issues .i-section { border-top-color: var(--line); }
+  .issues .i-section-t { color: var(--accent); }
+  .issues .i-point { color: var(--muted); }
+  .issues .i-point-lead { color: var(--ink); }
+  .cs-body .cs-h { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-stamp { animation: none !important; opacity: 1 !important; }
+  }
+"""
+
 assert '</style>' in template
-template = template.replace('</style>', CSS + '\n  </style>', 1)
+inject = CSS + '\n' + font_css + '\n' + THEME + '\n  '
+_idx = template.rfind('</style>')   # land after ALL base style blocks so the theme wins
+template = template[:_idx] + inject + template[_idx:]
+
+# drop the Google Fonts preconnect hints — everything is embedded, no network calls
+import re as _re
+template = _re.sub(r'\s*<link rel="preconnect"[^>]*>', '', template)
 
 # Write the three blocks back.
 def put(m, new_inner):

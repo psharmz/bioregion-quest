@@ -516,10 +516,10 @@
              preserveAspectRatio="none">
           <defs>
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#BFD9EC" />
-              <stop offset="0.5" stopColor="#DCEBF6" />
-              <stop offset="0.78" stopColor="#EDF3F8" />
-              <stop offset="1" stopColor="#EFECE4" />
+              <stop offset="0" stopColor="#14171F" />
+              <stop offset="0.5" stopColor="#101218" />
+              <stop offset="0.78" stopColor="#0E0F14" />
+              <stop offset="1" stopColor="#0E0F12" />
             </linearGradient>
             <radialGradient id="sun" cx="0.6" cy="0.26" r="0.6">
               <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
@@ -529,8 +529,8 @@
               <feGaussianBlur stdDeviation="40" />
             </filter>
             <linearGradient id="base-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#DDBA8C" />
-              <stop offset="1" stopColor="#A87E4F" />
+              <stop offset="0" stopColor="#3C3022" />
+              <stop offset="1" stopColor="#241B12" />
             </linearGradient>
             <linearGradient id="cap-grad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#B06080" />
@@ -578,9 +578,9 @@
           <rect x="0" y="0" width={W} height={H} fill="url(#sky)" />
 
           <g className="cloud" filter="url(#softer)">
-            <ellipse cx={W * 0.18} cy={H * 0.20} rx={W * 0.13} ry={H * 0.05} fill="#ffffff" opacity="0.55" />
-            <ellipse cx={W * 0.30} cy={H * 0.15} rx={W * 0.10} ry={H * 0.045} fill="#ffffff" opacity="0.45" />
-            <ellipse cx={W * 0.72} cy={H * 0.12} rx={W * 0.11} ry={H * 0.04} fill="#ffffff" opacity="0.40" />
+            <ellipse cx={W * 0.18} cy={H * 0.20} rx={W * 0.13} ry={H * 0.05} fill="#3A4150" opacity="0.22" />
+            <ellipse cx={W * 0.30} cy={H * 0.15} rx={W * 0.10} ry={H * 0.045} fill="#333A48" opacity="0.18" />
+            <ellipse cx={W * 0.72} cy={H * 0.12} rx={W * 0.11} ry={H * 0.04} fill="#2E3441" opacity="0.16" />
           </g>
 
           {/* ===== THE BLOCK ===== */}

@@ -72,6 +72,7 @@
     return (
       <div className="cmap">
         {src && <img className="cmap-img" src={src} alt="Shaded relief of the Himalaya bioregion" />}
+        <div className="cmap-shade" aria-hidden="true" />
         <svg className="cmap-svg" viewBox={`0 0 ${MAP_B.w} ${MAP_B.h}`}
              preserveAspectRatio="xMidYMid slice">
           <path className="cmap-arc-halo" d={arcD} />
@@ -103,6 +104,7 @@
   function TitleBlock() {
     return (
       <header className="title">
+        <span className="title-stamp" aria-hidden="true">Third Pole</span>
         <h1>The Himalaya<br /><em>Bioregion</em></h1>
       </header>
     );
@@ -142,6 +144,9 @@
     }, [belt]);
     if (!shown) return null;
     const b = shown;
+    // far-west countries sit on the LEFT of the relief map; flip their card to
+    // the right so the panel never covers the country it describes.
+    const sideRight = b.id === 'c-pakistan' || b.id === 'c-afghanistan';
     const isBelt = !!b.story;
     const facts = b.facts || (isBelt
       ? [['Geology', b.geo, 1]].concat(b.water ? [['Water', b.water, 0]] : []).concat(b.knowledge ? [['Knowledge', b.knowledge, 0]] : [])
@@ -155,7 +160,7 @@
         }, [])
       : [];
     return (
-      <aside className={'infocard' + (open ? ' open' : '') + (pinned ? ' pinned' : '')}>
+      <aside className={'infocard' + (open ? ' open' : '') + (pinned ? ' pinned' : '') + (sideRight ? ' infocard--right' : '')}>
         <div className="ic-top">
           <span className="ic-sw" style={{ background: b.color }} />
           <div className="ic-head">
@@ -316,10 +321,11 @@
           <CountriesMap activeId={activeId} mapHighlight={mapHighlight}
             onHover={setHoveredId} onPin={handlePin} />
         )}
-        <TitleBlock />
-        <ViewSwitch view={view} setView={setView} />
+        <header className="topbar">
+          <TitleBlock />
+          <ViewSwitch view={view} setView={setView} />
+        </header>
         {view !== 'issues' && view !== 'polycrisis' && <InfoCard belt={activeUnit} pinned={!!pinnedId && pinnedId === activeId} goIssue={goIssue} />}
-        {view === 'countries' && <OffMapRail activeId={activeId} mapHighlight={mapHighlight} onHover={setHoveredId} onPin={handlePin} />}
         {view === 'issues' && <IssuesView initialOpen={issueOpen} />}
         {view === 'polycrisis' && <PolycrisisView />}
       </div>
