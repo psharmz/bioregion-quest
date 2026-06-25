@@ -3,7 +3,7 @@
  * ------------------------------------------------------------------ */
 (function () {
   const { useState, useEffect, useRef } = React;
-  const { belts, plates, countries } = window.HIMALAYA;
+  const { belts, plates, countries, issues } = window.HIMALAYA;
   const allUnits = belts.concat(plates, countries);
   const VIEWS = ['polycrisis', 'issues', 'countries', 'strata'];
 
@@ -121,7 +121,17 @@
     );
   }
 
-  const TAG_LABELS = { water: 'WATER', waste: 'WASTE', tourism: 'TOURISM', livelihoods: 'LIVELIHOODS', legibility: 'KNOWLEDGE' };
+  const TAG_LABELS = { water: 'WATER', waste: 'WASTE & TOURISM', livelihoods: 'LIVELIHOODS', legibility: 'GOVERNANCE' };
+
+  // Docent-voiced doorways from a country card into the full issue room.
+  // Override per issue; otherwise derive a friendly phrase from the issue title.
+  const ISSUE_CTA = {
+    water:       'See all Himalayan water issues',
+    livelihoods: 'See all livelihood issues',
+    waste:       'See all waste & tourism issues',
+    legibility:  'See all indigenous knowledge',
+  };
+  const ctaFor = (iss) => ISSUE_CTA[iss.id] || ('See all ' + iss.title.toLowerCase());
 
   function InfoCard({ belt, pinned, goIssue }) {
     const [shown, setShown] = useState(null);
@@ -136,6 +146,14 @@
     const facts = b.facts || (isBelt
       ? [['Geology', b.geo, 1]].concat(b.water ? [['Water', b.water, 0]] : []).concat(b.knowledge ? [['Knowledge', b.knowledge, 0]] : [])
       : [['Rock', b.rock, 0], ['Elevation', b.elevation, 1], ['Age', b.age, 1], ['Bounding', b.fault, 1]]);
+    // For a country, gather its own lines threaded through the Issues room.
+    const threads = (!isBelt && b.id)
+      ? issues.reduce((acc, iss) => {
+          const row = (iss.byCountry || []).find((r) => r[0] === b.id);
+          if (row) acc.push({ id: iss.id, title: iss.title, strip: iss.strip, text: row[1] });
+          return acc;
+        }, [])
+      : [];
     return (
       <aside className={'infocard' + (open ? ' open' : '') + (pinned ? ' pinned' : '')}>
         <div className="ic-top">
@@ -152,6 +170,24 @@
             <div key={dt}><dt>{dt}</dt><dd className={mono ? 'mono' : ''}>{dd}</dd></div>
           ))}
         </dl>
+        {!isBelt && threads.length > 0 && (
+          <div className="ic-threads" key={b.id}>
+            <span className="ic-threads-t">
+              <span className="ic-threads-tick" style={{ background: b.color }} />
+              ALSO APPEARS IN
+            </span>
+            {threads.map((t, i) => (
+              <div key={t.id} className="ic-thread" style={{ '--i': i }}>
+                <span className="ic-thread-bar" style={{ background: t.strip }} />
+                <span className="ic-thread-eyebrow">{t.title}</span>
+                <p className="ic-thread-x">{t.text}</p>
+                <button className="i-link ic-thread-cta" onClick={() => goIssue(t.id)}>
+                  {ctaFor(t)} <span className="ic-thread-arrow">&rarr;</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         {isBelt && b.tags && (
           <div className="ic-tags">
             <span className="ic-tags-t">PRESSURES</span>
@@ -189,7 +225,7 @@
     );
   }
 
-  function PolycrisisView({ goMap, goRock }) {
+  function PolycrisisView() {
     const p = window.HIMALAYA.polycrisis;
     return (
       <div className="issues polycrisis-view">
@@ -207,10 +243,6 @@
                 ))}
               </div>
             ))}
-            <div className="i-links">
-              <button className="i-link" onClick={() => goMap(p.countries)}>see it on the map &rarr;</button>
-              <button className="i-link" onClick={() => goRock(p.belt)}>see it in the rock &rarr;</button>
-            </div>
           </article>
         </div>
       </div>
@@ -239,15 +271,6 @@
       setViewRaw('issues'); setIssueOpen(id);
       setHoveredId(null); setPinnedId(null); setMapHighlight([]);
     };
-    const goMap = (ids) => {
-      setViewRaw('countries'); setMapHighlight(ids || []);
-      setHoveredId(null); setPinnedId(ids && ids.length === 1 ? ids[0] : null);
-    };
-    const goRock = (beltId) => {
-      setViewRaw('strata'); setMapHighlight([]);
-      setHoveredId(null); setPinnedId(beltId);
-    };
-
     useEffect(() => { history.replaceState(null, '', '#' + view); }, [view]);
     useEffect(() => {
       const onHash = () => {
@@ -297,8 +320,8 @@
         <ViewSwitch view={view} setView={setView} />
         {view !== 'issues' && view !== 'polycrisis' && <InfoCard belt={activeUnit} pinned={!!pinnedId && pinnedId === activeId} goIssue={goIssue} />}
         {view === 'countries' && <OffMapRail activeId={activeId} mapHighlight={mapHighlight} onHover={setHoveredId} onPin={handlePin} />}
-        {view === 'issues' && <IssuesView goMap={goMap} goRock={goRock} initialOpen={issueOpen} />}
-        {view === 'polycrisis' && <PolycrisisView goMap={goMap} goRock={goRock} />}
+        {view === 'issues' && <IssuesView initialOpen={issueOpen} />}
+        {view === 'polycrisis' && <PolycrisisView />}
       </div>
     );
   }

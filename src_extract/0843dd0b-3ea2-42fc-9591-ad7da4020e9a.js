@@ -5,7 +5,7 @@
 (function () {
   const { useState, useEffect, useRef } = React;
 
-  function IssuesView({ goMap, goRock, initialOpen }) {
+  function IssuesView({ initialOpen }) {
     const issues = window.HIMALAYA.issues;
     const [openId, setOpenId] = useState(() => initialOpen || null);
     const panelRef = useRef(null);
@@ -17,27 +17,47 @@
     }, []);
 
     const issue = openId ? issues.find((i) => i.id === openId) : null;
+    const tabs = issues.filter((it) => !it.caseStudy);
+    const studies = issues.filter((it) => it.caseStudy);
 
     return (
       <div className={'issues' + (issue ? ' has-open' : '')}>
-        <div className="issues-tabs" role="tablist" aria-label="Issues">
-          <div className="issues-tabs-track">
-            {issues.map((it) => (
-              <button key={it.id} role="tab" aria-selected={openId === it.id}
-                className={'issue-tab' + (openId === it.id ? ' is-active' : '')}
+        <div className="issues-head">
+          <div className="issues-tabs" role="tablist" aria-label="Issues">
+            <div className="issues-tabs-track">
+              {tabs.map((it) => (
+                <button key={it.id} role="tab" aria-selected={openId === it.id}
+                  className={'issue-tab' + (openId === it.id ? ' is-active' : '')}
+                  style={{ '--strip': it.strip }}
+                  onClick={() => setOpenId(openId === it.id ? null : it.id)}>
+                  <span className="i-title">{it.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {studies.map((it) => (
+            <div className="issues-case-row" key={it.id}>
+              <button aria-selected={openId === it.id}
+                className={'issue-case' + (openId === it.id ? ' is-active' : '')}
                 style={{ '--strip': it.strip }}
                 onClick={() => setOpenId(openId === it.id ? null : it.id)}>
-                <span className="i-title">{it.title}</span>
+                <span className="issue-case-bar" aria-hidden="true"></span>
+                <span className="issue-case-t">{it.title}</span>
+                <span className="issue-case-arrow" aria-hidden="true">&rarr;</span>
               </button>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
 
         {issue && (
           <div className="issue-inline" key={issue.id}>
-            {issue.waterPanel || issue.livelihoodsPanel ? (
+            {issue.caseStudy ? (
+              <CaseStudyPanel issue={issue} panelRef={panelRef}
+                onClose={() => setOpenId(null)} />
+            ) : issue.waterPanel || issue.livelihoodsPanel || issue.wastePanel ? (
               <WaterPanel issue={issue} panelRef={panelRef}
-                onClose={() => setOpenId(null)} goMap={goMap} goRock={goRock} />
+                onClose={() => setOpenId(null)} />
             ) : (
               <article ref={panelRef} className={'issue-panel' + (issue.byCountry ? ' dense' : '')}>
                 <button className="i-close" onClick={() => setOpenId(null)} aria-label="Close">&times;</button>
@@ -73,10 +93,6 @@
                     </ul>
                   </div>
                 )}
-                <div className="i-links">
-                  <button className="i-link" onClick={() => goMap(issue.countries)}>see it on the map &rarr;</button>
-                  <button className="i-link" onClick={() => goRock(issue.belt)}>see it in the rock &rarr;</button>
-                </div>
               </article>
             )}
           </div>

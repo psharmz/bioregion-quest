@@ -70,7 +70,7 @@
       'These were all decisions made upstream that downstream nations absorbed passively, with no coordination mechanism.'] },
   ];
 
-  function WaterPanel({ issue, panelRef, onClose, goMap, goRock }) {
+  function WaterPanel({ issue, panelRef, onClose }) {
     const countries = window.HIMALAYA.countries;
     const cty = (id) => countries.find((c) => c.id === id) || EXTRA_CTY[id] || {};
     const scrollRef = useRef(null);
@@ -101,10 +101,29 @@
         <div className="wp-scroll" ref={scrollRef}>
 
           <header className="wp-head">
-            <span className="i-kicker">{issue.kicker}</span>
+            {issue.kicker && <span className="i-kicker">{issue.kicker}</span>}
             <h2 className="wp-h">{panelTitle}</h2>
-            <p className="wp-dek">{issue.dek}</p>
+            {issue.dek && <p className="wp-dek">{issue.dek}</p>}
           </header>
+
+          {issue.photos && issue.photos.length > 0 && (
+          <div className="wp-duo">
+            {issue.photos.map((p) => {
+              const src = (window.__resources && window.__resources[p.res]) || '';
+              return (
+                <figure key={p.res} className="wp-duo-fig">
+                  <span className="wp-duo-frame">
+                    {src && <img className="wp-duo-img" src={src} alt={p.alt} />}
+                  </span>
+                  <figcaption className="wp-duo-cap">
+                    {p.credit && <span className="wp-duo-credit">{p.credit}</span>}
+                    {p.cap && <span className="wp-duo-t">{p.cap}</span>}
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
+          )}
 
           {isWater && (
           <div className="wp-tower">
@@ -246,10 +265,6 @@
           </section>
           </>)}
 
-          <div className="i-links wp-links">
-            <button className="i-link" onClick={() => goMap(issue.countries)}>see it on the map &rarr;</button>
-            <button className="i-link" onClick={() => goRock(issue.belt)}>see it in the rock &rarr;</button>
-          </div>
 
         </div>
       </article>
@@ -257,4 +272,57 @@
   }
 
   window.WaterPanel = WaterPanel;
+
+  /* ---- CaseStudyPanel — long-form report, rendered in the wp shell ---- */
+  function CaseStudyPanel({ issue, panelRef, onClose }) {
+    const scrollRef = useRef(null);
+    const blocks = issue.report || [];
+
+    useEffect(() => {
+      const root = scrollRef.current;
+      if (!root || !window.anime) return;
+      const reduce = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) return;
+      window.anime({
+        targets: root.children,
+        translateY: [22, 0], opacity: [0, 1],
+        duration: 600, delay: window.anime.stagger(60), easing: 'easeOutCubic',
+      });
+    }, []);
+
+    const renderBlock = (b, i) => {
+      if (b.k === 'h')    return <h3 key={i} className="cs-h">{b.t}</h3>;
+      if (b.k === 'sub')  return <h4 key={i} className="cs-sub">{b.t}</h4>;
+      if (b.k === 'note') return <p key={i} className="cs-note" style={{ borderImageSource: issue.strip }}>{b.t}</p>;
+      if (b.k === 'point') return (
+        <p key={i} className="i-point cs-point"><b className="i-point-lead">{b.lead}:</b> {b.t}</p>
+      );
+      if (b.k === 'figs') return (
+        <div key={i} className="cs-figs">
+          {b.t && <h4 className="cs-figs-t">{b.t}</h4>}
+          <div className="i-figs">
+            {b.items.map(([n, l]) => (<div key={l} className="i-fig"><b>{n}</b><span>{l}</span></div>))}
+          </div>
+        </div>
+      );
+      return <p key={i} className="wp-brief-p">{b.t}</p>;
+    };
+
+    return (
+      <article ref={panelRef} className="wp cs" data-screen-label="Case study panel" onClick={(e) => e.stopPropagation()}>
+        <button className="i-close" onClick={onClose} aria-label="Close">&times;</button>
+        <div className="wp-scroll" ref={scrollRef}>
+          <header className="wp-head">
+            <h2 className="wp-h">{issue.panelTitle || issue.title}</h2>
+          </header>
+          <div className="cs-body">
+            {blocks.map(renderBlock)}
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  window.CaseStudyPanel = CaseStudyPanel;
 })();

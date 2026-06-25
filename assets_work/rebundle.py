@@ -26,9 +26,35 @@ IMAGES = [
     ('photo-c-bhutan',      'ctyphoto0-0000-4000-8000-000000000005', os.path.join(HERE, 'bhutan_embed.jpg')),
     ('photo-c-bangladesh',  'ctyphoto0-0000-4000-8000-000000000006', os.path.join(HERE, 'bangladesh_embed.jpg')),
     ('photo-c-afghanistan', 'ctyphoto0-0000-4000-8000-000000000007', os.path.join(HERE, 'afghanistan_embed.jpg')),
+    ('photo-l-farming',     'lvphoto00-0000-4000-8000-000000000008', os.path.join(HERE, 'farming_embed.jpg')),
+    ('photo-l-development',  'lvphoto00-0000-4000-8000-000000000009', os.path.join(HERE, 'development_embed.jpg')),
 ]
 
 html = open(BAK, encoding='utf-8').read()
+
+# --- type scale -----------------------------------------------------------
+# The .bak template stylesheet runs small; enlarge every UI font size, snapped
+# toward Google's Material 3 type scale (Label 11/12/14 · Body 14/16 ·
+# Title 22 · Headline 24/28/32 · Display 36/46/48/64). Applied at build time so
+# index.html.bak stays pristine. SVG scene/map text (rules that colour with
+# `fill:`, e.g. .cmap-label, .peak-name, .country-name) is skipped — it lives in
+# scaling viewBox space and would collide if bumped.
+TYPE_SCALE = {
+    '9': '11', '9.5': '12', '10': '12', '10.5': '13', '11': '13', '11.5': '14',
+    '12': '14', '12.5': '15', '13': '15', '13.5': '16', '14': '16', '14.5': '17',
+    '17': '20', '18': '21', '19': '22', '20': '24', '21': '25', '25': '30',
+    '26': '30', '27': '32', '30': '36', '32': '38', '34': '40', '40': '46',
+    '42': '48', '58': '64',
+}
+_FS = re.compile(r'(font-size:\s*)([0-9.]+)(px)')
+
+def _bump_fs(m):
+    return m.group(1) + TYPE_SCALE.get(m.group(2), m.group(2)) + m.group(3)
+
+def bump_type(css):
+    """Enlarge font sizes rule-by-rule, skipping SVG text rules (they use fill:)."""
+    parts = css.split('}')
+    return '}'.join(p if 'fill:' in p else _FS.sub(_bump_fs, p) for p in parts)
 
 def get_block(t):
     m = re.search(r'(<script type="__bundler/%s">)(.*?)(</script>)' % t, html, re.S)
@@ -65,6 +91,9 @@ manifest[ANIME_UUID] = {'mime': 'text/javascript', 'compressed': True,
 template = template.replace('<script type="text/babel"',
                             '<script src="%s"></script>\n  <script type="text/babel"' % ANIME_UUID, 1)
 
+# 2c. Enlarge the template stylesheet's UI type to the Material-aligned scale.
+template = bump_type(template)
+
 # 3. Inject CountriesMap CSS just before </style>.
 CSS = """
   /* ---- countries relief map (tab 2) ---- */
@@ -90,15 +119,15 @@ CSS = """
   /* country cards — text variant (Livelihoods): flag + name, body visible, a11y dark text */
   .wp .wp-cty { align-items: flex-start; justify-content: flex-start; text-align: left;
     gap: 9px; padding: 15px 16px 16px; }
-  .wp .wp-cty-n { justify-content: flex-start; gap: 9px; font-size: 11px; letter-spacing: .18em; }
-  .wp .wp-cty-flag { font-size: 20px; line-height: 1; letter-spacing: 0;
+  .wp .wp-cty-n { justify-content: flex-start; gap: 9px; font-size: 13px; letter-spacing: .18em; }
+  .wp .wp-cty-flag { font-size: 24px; line-height: 1; letter-spacing: 0;
     margin: 0; vertical-align: middle; }
   .wp .wp-cty-x { opacity: 1; max-height: none; overflow: visible; margin: 0;
-    font-size: 12.5px; line-height: 1.55; color: #232c3a; }
+    font-size: 15px; line-height: 1.55; color: #232c3a; }
   /* key drivers — list variant (long, paragraph-length drivers) */
   .wp .wp-drivers-list { list-style: none; margin: 0; padding: 0; display: flex;
     flex-direction: column; gap: 11px; width: min(700px, 100%); text-align: left; }
-  .wp .wp-drivers-list li { position: relative; padding-left: 19px; font-size: 13.5px;
+  .wp .wp-drivers-list li { position: relative; padding-left: 19px; font-size: 16px;
     line-height: 1.6; color: #1d2533; text-wrap: pretty; }
   .wp .wp-drivers-list li::before { content: ''; position: absolute; left: 0; top: 8px;
     width: 7px; height: 7px; border-radius: 2px; background: var(--accent); }
@@ -115,17 +144,17 @@ CSS = """
     display: block; transform-origin: center; }
   .wp-plate { display: flex; flex-direction: column; gap: 7px; padding: 13px 15px 15px; }
   .wp-plate-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .wp .wp-cty--photo .wp-cty-n { justify-content: flex-start; gap: 8px; font-size: 11px;
+  .wp .wp-cty--photo .wp-cty-n { justify-content: flex-start; gap: 8px; font-size: 13px;
     color: color-mix(in srgb, var(--c) 82%, #1c2430); }
-  .wp .wp-cty--photo .wp-cty-flag { font-size: 20px; }
-  .wp-plate-credit { font-family: var(--mono); font-size: 9px; letter-spacing: .18em;
+  .wp .wp-cty--photo .wp-cty-flag { font-size: 24px; }
+  .wp-plate-credit { font-family: var(--mono); font-size: 11px; letter-spacing: .18em;
     color: var(--faint); white-space: nowrap; }
   .wp-photo-cap { display: flex; align-items: baseline; font-family: var(--serif);
-    font-style: italic; font-weight: 500; font-size: 18px; line-height: 1.25;
+    font-style: italic; font-weight: 500; font-size: 21px; line-height: 1.25;
     color: #20283a; text-wrap: balance; }
   .wp-photo-tick { display: inline-block; width: 14px; height: 2px; flex: none;
     background: var(--accent); border-radius: 2px; margin-right: 9px; position: relative; top: -5px; }
-  .wp .wp-cty--photo .wp-cty-x { color: #3a4254; font-size: 12.5px; line-height: 1.5;
+  .wp .wp-cty--photo .wp-cty-x { color: #3a4254; font-size: 15px; line-height: 1.5;
     text-wrap: pretty; opacity: 1; max-height: 4.5em; overflow: hidden; }
   .wp .wp-cty--photo:hover { box-shadow: 0 22px 44px -20px rgba(40,40,55,.5); }
   .wp .wp-cty--photo:hover .wp-cty-x { max-height: 18em; }
@@ -137,6 +166,24 @@ CSS = """
     .wp .wp-cty--photo:hover { transform: translateY(-3px); }
     .wp .wp-cty--photo:hover .wp-photo-img { transform: scale(1.03); }
   }
+
+  /* ---- establishing diptych (livelihoods: the old economy / the new pressure) ---- */
+  .wp-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 22px 0 4px; }
+  .wp-duo-fig { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .wp-duo-frame { display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+    border-radius: 13px; background: #e7e3db; border: 1px solid rgba(25,35,55,.12);
+    box-shadow: 0 16px 34px -22px rgba(40,40,55,.5); }
+  .wp-duo-img { width: 100%; height: 100%; object-fit: cover; object-position: center;
+    display: block; transform-origin: center; }
+  .wp-duo-cap { display: flex; flex-direction: column; gap: 4px; padding: 0 2px; }
+  .wp-duo-credit { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; color: var(--faint); }
+  .wp-duo-t { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 16px;
+    line-height: 1.32; color: #20283a; text-wrap: balance; }
+  @media (prefers-reduced-motion: no-preference) {
+    .wp-duo-img { transition: transform .8s cubic-bezier(.22,1,.36,1); }
+    .wp-duo-fig:hover .wp-duo-img { transform: scale(1.04); }
+  }
+  @media (max-width: 720px) { .wp-duo { grid-template-columns: 1fr; gap: 16px; } }
 
   /* responsive gallery: 3-up wide, 2-up mid, 1-up narrow (the <=720px rule already gives 1-up) */
   @media (min-width: 721px) and (max-width: 1000px) {
@@ -193,17 +240,17 @@ CSS = """
   .wp .wp-cty--flip .wp-back-cap { position: absolute; left: 0; right: 0; bottom: 0; margin: 0;
     display: flex; flex-direction: column; gap: 8px; padding: 30px 17px 16px;
     background: linear-gradient(to top, #000 72%, rgba(0,0,0,0)); }
-  .wp .wp-cty--flip .wp-back-kicker { font-family: var(--mono); font-size: 9px;
+  .wp .wp-cty--flip .wp-back-kicker { font-family: var(--mono); font-size: 11px;
     letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.72); }
   .wp .wp-cty--flip .wp-back-kicker::before { content: ''; display: inline-block;
     width: 16px; height: 2px; background: var(--accent); margin-right: 9px;
     vertical-align: middle; position: relative; top: -3px; }
   .wp .wp-cty--flip .wp-back-title { font-family: var(--serif); font-style: italic;
-    font-weight: 500; font-size: 21px; line-height: 1.22; color: #ffffff;
+    font-weight: 500; font-size: 25px; line-height: 1.22; color: #ffffff;
     text-wrap: pretty; }
   /* longer, descriptive captions: step the type down so it stays legible and fits */
   .wp .wp-cty--flip .wp-face--back-long .wp-back-cap { padding-top: 26px; gap: 6px; }
-  .wp .wp-cty--flip .wp-face--back-long .wp-back-title { font-size: 13.5px; line-height: 1.4;
+  .wp .wp-cty--flip .wp-face--back-long .wp-back-title { font-size: 16px; line-height: 1.4;
     font-weight: 500; }
   /* respect reduced motion: cross-fade instead of a 3D spin */
   @media (prefers-reduced-motion: reduce) {
@@ -248,6 +295,25 @@ CSS = """
   .issue-tab.is-active::after { transform: scaleX(1); }
   .issue-tab:focus-visible { outline: none; }
 
+  /* a case study sits on its own line, set apart from the tab row */
+  .issues-head { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .issues-case-row { display: flex; justify-content: center; margin-top: 14px; }
+  .issue-case { display: inline-flex; align-items: center; gap: 11px; cursor: pointer;
+    background: rgba(255,255,255,.46); border: 1px solid rgba(25,35,55,.16);
+    border-radius: 999px; padding: 7px 16px 7px 11px; margin: 0;
+    -webkit-tap-highlight-color: transparent; opacity: 0;
+    animation: cardRise .6s cubic-bezier(.2,.9,.3,1.12) .24s both;
+    transition: background .25s ease, border-color .25s ease, transform .15s ease; }
+  .issue-case:hover { background: rgba(255,255,255,.82); border-color: rgba(25,35,55,.3); }
+  .issue-case.is-active { background: #fff; border-color: rgba(25,35,55,.36); }
+  .issue-case-bar { width: 24px; height: 6px; border-radius: 6px; background: var(--strip); flex: none; }
+  .issue-case-t { font-family: var(--serif); font-style: italic; font-weight: 500;
+    font-size: clamp(15px, 1.7vw, 19px); line-height: 1.12; color: #2a3340; white-space: nowrap; }
+  .issue-case-arrow { font-family: var(--mono); font-size: 13px; color: var(--faint);
+    transition: transform .2s ease; }
+  .issue-case:hover .issue-case-arrow { transform: translateX(2px); }
+  .issue-case:focus-visible { outline: none; border-color: rgba(25,35,55,.45); }
+
   /* inline panel container — replaces the modal backdrop */
   .issue-inline { width: min(980px, 96vw); margin: 26px auto 0; display: flex;
     justify-content: center;
@@ -269,9 +335,9 @@ CSS = """
   .wp .wp-brief-sec { display: flex; flex-direction: column; gap: 8px;
     padding: 16px 0 2px; border-top: 1px solid rgba(34,46,68,.18); }
   .wp .wp-brief-sec:first-child { border-top: 0; padding-top: 2px; }
-  .wp .wp-brief-h { font-family: var(--serif); font-weight: 600; font-size: 19px;
+  .wp .wp-brief-h { font-family: var(--serif); font-weight: 600; font-size: 22px;
     line-height: 1.28; color: #11161f; margin: 0; text-wrap: balance; }
-  .wp .wp-brief-p { font-size: 14px; line-height: 1.62; color: #1d2533; margin: 0;
+  .wp .wp-brief-p { font-size: 16px; line-height: 1.62; color: #1d2533; margin: 0;
     text-wrap: pretty; }
 
   /* the generic issue panel, now inline */
@@ -281,11 +347,34 @@ CSS = """
   /* headed sub-sections inside a generic panel (e.g. The Polycrisis) */
   .issues .i-section { width: 100%; display: flex; flex-direction: column; gap: 9px;
     margin: 6px 0 2px; padding-top: 12px; border-top: 1px solid rgba(60,80,120,.12); }
-  .issues .i-section-t { font-family: var(--mono); font-size: 10px; letter-spacing: .22em;
+  .issues .i-section-t { font-family: var(--mono); font-size: 12px; letter-spacing: .22em;
     text-transform: uppercase; color: var(--accent); }
-  .issues .i-point { font-size: 13.5px; line-height: 1.62; color: #3a4254; margin: 0;
+  .issues .i-point { font-size: 16px; line-height: 1.62; color: #3a4254; margin: 0;
     text-wrap: pretty; }
   .issues .i-point-lead { color: #20283a; font-weight: 600; }
+
+  /* ---- case-study report body ---- */
+  .cs .wp-head { align-items: flex-start; text-align: left; }
+  .cs-body { width: min(680px, 100%); margin: 14px auto 2px; display: flex;
+    flex-direction: column; gap: 15px; text-align: left; }
+  .cs-body .wp-brief-p { font-size: 16px; line-height: 1.64; color: #1d2533; margin: 0; text-wrap: pretty; }
+  .cs-h { font-family: var(--serif); font-weight: 600; font-size: 25px; line-height: 1.22;
+    color: #11161f; margin: 14px 0 0; padding-top: 18px; border-top: 1px solid rgba(34,46,68,.18);
+    text-wrap: balance; }
+  .cs-sub { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 18px;
+    line-height: 1.3; color: var(--accent); margin: 6px 0 0; }
+  .cs-figs { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 2px; }
+  .cs-figs-t { font-family: var(--mono); font-weight: 600; font-size: 11px; letter-spacing: .22em;
+    text-transform: uppercase; color: var(--faint); margin: 0; }
+  .cs-figs .i-figs { gap: 26px 34px; margin: 0; }
+  .cs-figs .i-fig { max-width: 200px; }
+  .cs-figs .i-fig span { font-size: 11px; }
+  .cs-point { position: relative; padding-left: 17px; }
+  .cs-point::before { content: ''; position: absolute; left: 0; top: 10px; width: 7px; height: 7px;
+    border-radius: 2px; background: var(--accent); }
+  .cs-note { font-family: var(--serif); font-style: italic; font-size: 17px; line-height: 1.5;
+    color: #20283a; margin: 2px 0; padding-left: 15px; border-left: 3px solid;
+    border-image-slice: 1; }
 
   @media (prefers-reduced-motion: reduce) {
     .issue-inline, .issue-tab { animation: none; opacity: 1; }
@@ -295,6 +384,40 @@ CSS = """
     .issues-tabs { gap: 18px; }
     .issues .wp-scroll { padding: 26px 16px 26px; }
   }
+
+  /* ---- country card → threads into the issues room (tab 2) ---- */
+  /* Threads can make the label tall; let it scroll within the wall, never past it. */
+  .infocard { max-height: calc(100vh - 230px); overflow-y: auto; overscroll-behavior: contain; }
+  .infocard::-webkit-scrollbar { width: 8px; }
+  .infocard::-webkit-scrollbar-thumb { background: rgba(25,35,55,.16); border-radius: 8px;
+    border: 2px solid transparent; background-clip: padding-box; }
+  .infocard:hover::-webkit-scrollbar-thumb { background: rgba(25,35,55,.28); background-clip: padding-box; }
+  .ic-threads { margin-top: 18px; padding-top: 16px;
+    border-top: 1px solid rgba(25,35,55,.12);
+    display: flex; flex-direction: column; gap: 15px; }
+  .ic-threads-t { display: flex; align-items: center; gap: 7px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .2em;
+    text-transform: uppercase; color: var(--faint); }
+  .ic-threads-tick { width: 9px; height: 9px; border-radius: 3px; flex: none;
+    box-shadow: 0 0 0 1px rgba(25,35,55,.22) inset; }
+  .ic-thread { position: relative; padding-left: 15px; }
+  .ic-thread-bar { position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px;
+    border-radius: 3px; }
+  .ic-thread-eyebrow { display: block; font-family: var(--mono); font-size: 12px;
+    letter-spacing: .18em; text-transform: uppercase; color: var(--accent);
+    margin-bottom: 5px; }
+  .ic-thread-x { margin: 0 0 9px; font-size: 15px; line-height: 1.5;
+    color: #3a4254; text-wrap: pretty; }
+  .ic-thread-cta { display: inline-flex; align-items: center; gap: 7px; }
+  .ic-thread-arrow { display: inline-block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ic-thread { opacity: 0; transform: translateY(4px);
+      animation: ic-thread-in .18s cubic-bezier(.2,.8,.2,1) forwards;
+      animation-delay: calc(var(--i) * 55ms + .12s); }
+    .ic-thread-arrow { transition: transform .2s ease; }
+    .ic-thread-cta:hover .ic-thread-arrow { transform: translateX(2px); }
+  }
+  @keyframes ic-thread-in { to { opacity: 1; transform: translateY(0); } }
 """
 assert '</style>' in template
 template = template.replace('</style>', CSS + '\n  </style>', 1)
