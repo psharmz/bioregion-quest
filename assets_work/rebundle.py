@@ -375,6 +375,17 @@ CSS = """
   .cs-note { font-family: var(--serif); font-style: italic; font-size: 17px; line-height: 1.5;
     color: #20283a; margin: 2px 0; padding-left: 15px; border-left: 3px solid;
     border-image-slice: 1; }
+  .cs-body .cs-list { width: 100%; margin: 2px 0; gap: 10px; }
+  .cs-body .cs-list li { font-size: 16px; line-height: 1.62; color: #1d2533; }
+  .cs-body .cs-list-num { counter-reset: cs-num; }
+  .cs-body .cs-list-num li { padding-left: 26px; }
+  .cs-body .cs-list-num li::before { counter-increment: cs-num; content: counter(cs-num);
+    top: 0; width: auto; height: auto; border-radius: 0; background: none;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .1em; color: var(--accent);
+    line-height: 1.9; }
+  .cs-body a { color: var(--accent); text-decoration: underline;
+    text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .cs-body a:hover { text-decoration-thickness: 2px; }
 
   @media (prefers-reduced-motion: reduce) {
     .issue-inline, .issue-tab { animation: none; opacity: 1; }
@@ -689,6 +700,9 @@ THEME = """
   .cs-figs-t { color: var(--faint); }
   .cs-note { color: var(--ink); }
   .cs-point::before { background: var(--accent); }
+  .cs-body .cs-list li { color: var(--ink); }
+  .cs-body .cs-list li::before { background: var(--accent); }
+  .cs-body .cs-list-num li::before { background: none; color: var(--accent); }
 
   /* specificity guards — match the compound selectors in the layout CSS above
      so dark text never loses to the original light-theme colours */

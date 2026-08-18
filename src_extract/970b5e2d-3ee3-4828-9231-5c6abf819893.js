@@ -298,6 +298,14 @@
       if (b.k === 'point') return (
         <p key={i} className="i-point cs-point"><b className="i-point-lead">{b.lead}:</b> {b.t}</p>
       );
+      if (b.k === 'list') {
+        const Tag = b.ordered ? 'ol' : 'ul';
+        return (
+          <Tag key={i} className={'wp-drivers-list cs-list' + (b.ordered ? ' cs-list-num' : '')}>
+            {b.items.map((x) => (<li key={x}>{x}</li>))}
+          </Tag>
+        );
+      }
       if (b.k === 'figs') return (
         <div key={i} className="cs-figs">
           {b.t && <h4 className="cs-figs-t">{b.t}</h4>}
@@ -305,6 +313,9 @@
             {b.items.map(([n, l]) => (<div key={l} className="i-fig"><b>{n}</b><span>{l}</span></div>))}
           </div>
         </div>
+      );
+      if (b.html) return (
+        <p key={i} className="wp-brief-p" dangerouslySetInnerHTML={{ __html: b.html }}></p>
       );
       return <p key={i} className="wp-brief-p">{b.t}</p>;
     };
