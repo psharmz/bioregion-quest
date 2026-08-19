@@ -3,7 +3,6 @@
  *  issue. Rendered by IssuesView in place of the generic panel.
  * ------------------------------------------------------------------ */
 (function () {
-  const { useEffect, useRef } = React;
 
   function Vein() {
     return <div className="wp-vein" aria-hidden="true"></div>;
@@ -70,35 +69,18 @@
       'These were all decisions made upstream that downstream nations absorbed passively, with no coordination mechanism.'] },
   ];
 
-  function WaterPanel({ issue, panelRef, onClose }) {
+  function WaterPanel({ issue, panelRef }) {
     const countries = window.HIMALAYA.countries;
     const cty = (id) => countries.find((c) => c.id === id) || EXTRA_CTY[id] || {};
-    const scrollRef = useRef(null);
     const isWater = !!issue.waterPanel;
     const panelTitle = issue.panelTitle || (isWater ? 'The Himalayan Water Crisis' : issue.title);
     const brief = issue.brief || (isWater ? BRIEF : null);
 
-    // contents glide up + fade in on open (anime.js, loaded as a global)
-    useEffect(() => {
-      const root = scrollRef.current;
-      if (!root || !window.anime) return;
-      const reduce = window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduce) return; // motion-off: leave content visible, no animation
-      window.anime({
-        targets: root.children,
-        translateY: [28, 0],
-        opacity: [0, 1],
-        duration: 640,
-        delay: window.anime.stagger(75),
-        easing: 'easeOutCubic',
-      });
-    }, []);
+    // contents settle in as they scroll into view — see scrollfx (.rv/.rv-in)
 
     return (
       <article ref={panelRef} className="wp" data-screen-label="Water Crisis panel" onClick={(e) => e.stopPropagation()}>
-        <button className="i-close" onClick={onClose} aria-label="Close">&times;</button>
-        <div className="wp-scroll" ref={scrollRef}>
+        <div className="wp-scroll">
 
           <header className="wp-head">
             {issue.kicker && <span className="i-kicker">{issue.kicker}</span>}
@@ -274,22 +256,8 @@
   window.WaterPanel = WaterPanel;
 
   /* ---- CaseStudyPanel — long-form report, rendered in the wp shell ---- */
-  function CaseStudyPanel({ issue, panelRef, onClose }) {
-    const scrollRef = useRef(null);
+  function CaseStudyPanel({ issue, panelRef }) {
     const blocks = issue.report || [];
-
-    useEffect(() => {
-      const root = scrollRef.current;
-      if (!root || !window.anime) return;
-      const reduce = window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduce) return;
-      window.anime({
-        targets: root.children,
-        translateY: [22, 0], opacity: [0, 1],
-        duration: 600, delay: window.anime.stagger(60), easing: 'easeOutCubic',
-      });
-    }, []);
 
     const renderBlock = (b, i) => {
       if (b.k === 'h')    return <h3 key={i} className="cs-h">{b.t}</h3>;
@@ -322,8 +290,7 @@
 
     return (
       <article ref={panelRef} className="wp cs" data-screen-label="Case study panel" onClick={(e) => e.stopPropagation()}>
-        <button className="i-close" onClick={onClose} aria-label="Close">&times;</button>
-        <div className="wp-scroll" ref={scrollRef}>
+        <div className="wp-scroll">
           <header className="wp-head">
             <h2 className="wp-h">{issue.panelTitle || issue.title}</h2>
           </header>

@@ -516,10 +516,10 @@
              preserveAspectRatio="none">
           <defs>
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#14171F" />
-              <stop offset="0.5" stopColor="#101218" />
-              <stop offset="0.78" stopColor="#0E0F14" />
-              <stop offset="1" stopColor="#0E0F12" />
+              <stop offset="0" stopColor="#22261A" />
+              <stop offset="0.5" stopColor="#1D2015" />
+              <stop offset="0.78" stopColor="#1B1E13" />
+              <stop offset="1" stopColor="#1A1D12" />
             </linearGradient>
             <radialGradient id="sun" cx="0.6" cy="0.26" r="0.6">
               <stop offset="0" stopColor="#ffffff" stopOpacity="0" />

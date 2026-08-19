@@ -292,7 +292,7 @@ window.HIMALAYA = (function () {
       strip: 'linear-gradient(90deg,#5F7B4D,#74814F 50%,#D8B287)',
       countries: ['c-india', 'c-afghanistan', 'c-pakistan', 'c-nepal', 'c-bhutan', 'c-china', 'c-bangladesh'], belt: 'lesser' },
     { id: 'legibility', caseStudy: true, title: 'Governance structure: a case study',
-      panelTitle: 'Governance structure: a case study',
+      tabTitle: 'Governance', panelTitle: 'Governance structure: a case study',
       report: [
         { k: 'note', t: '“In the Darjeeling and North Bengal hills, the development instruments do not merely undervalue the landscape: they record a flat leasehold where a vertical, multi-layered, century-old commons actually exists, and that recorded flatness is the mechanism through which climate risk, dispossession, and value extraction all operate.” — Balmoi Abe' },
         { k: 'p', t: 'The Eastern Himalayan argument is strongest where it is most literal. At the scale of West Bengal as a whole, the claim that contemporary development instruments cannot read vertical landscape intelligence is diluted because most of the state is not mountainous. The claim becomes precise, defensible, and field-grounded only when it is held at the scale of the Darjeeling hills and the adjoining North Bengal slopes: a terrain of khasmahal forest land, tea-estate leaseholds, and forest villages stacked across a vertical gradient from roughly 300 to over 2,000 metres. This is the scale at which the instruments visibly fail, and therefore the scale at which the three registers do visible work.' },

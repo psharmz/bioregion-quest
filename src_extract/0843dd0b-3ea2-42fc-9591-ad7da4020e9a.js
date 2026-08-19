@@ -3,13 +3,14 @@
  *  that issue's panel INLINE on the page (no modal, no new page).
  * ------------------------------------------------------------------ */
 (function () {
-  const { useState, useEffect, useRef } = React;
+  const { useState, useRef } = React;
 
   // per-issue highlight colour (icon + active underline)
   const TAB_COLORS = {
     water: '#5AA9E6',        // blue
     waste: '#E0594E',        // red
     livelihoods: '#5DB87A',  // green
+    legibility: '#C9A24B',   // brass
   };
 
   // field-journal line glyphs, one per issue (stroke = currentColor)
@@ -36,65 +37,50 @@
         <path d="M12 13c0-3.4 2.6-6 6-6 0 3.4-2.6 6-6 6Z" />
       </svg>
     ),
+    legibility: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 4.2v15.6" />
+        <path d="M8.4 19.8h7.2" />
+        <path d="M4 7.4h16" />
+        <path d="M4 7.4 1.9 12.4a2.4 2.4 0 0 0 4.2 0L4 7.4Z" />
+        <path d="M20 7.4 17.9 12.4a2.4 2.4 0 0 0 4.2 0L20 7.4Z" />
+      </svg>
+    ),
   };
 
   function IssuesView({ initialOpen }) {
     const issues = window.HIMALAYA.issues;
-    const [openId, setOpenId] = useState(() => initialOpen || null);
+    // the room opens on the first issue, so the view never lands empty
+    const [openId, setOpenId] = useState(() => initialOpen || issues[0].id);
     const panelRef = useRef(null);
-
-    useEffect(() => {
-      const k = (e) => { if (e.key === 'Escape') setOpenId(null); };
-      window.addEventListener('keydown', k);
-      return () => window.removeEventListener('keydown', k);
-    }, []);
-
-    const issue = openId ? issues.find((i) => i.id === openId) : null;
-    const tabs = issues.filter((it) => !it.caseStudy);
-    const studies = issues.filter((it) => it.caseStudy);
+    const issue = issues.find((i) => i.id === openId) || issues[0];
 
     return (
-      <div className={'issues' + (issue ? ' has-open' : '')}>
+      <div className="issues">
         <div className="issues-head">
           <div className="issues-tabs" role="tablist" aria-label="Issues">
             <div className="issues-tabs-track">
-              {tabs.map((it) => (
+              {issues.map((it) => (
                 <button key={it.id} role="tab" aria-selected={openId === it.id}
                   className={'issue-tab' + (openId === it.id ? ' is-active' : '')}
                   style={{ '--strip': it.strip, '--tab': TAB_COLORS[it.id] }}
-                  onClick={() => setOpenId(openId === it.id ? null : it.id)}>
+                  onClick={() => setOpenId(it.id)}>
                   {ICONS[it.id] && <span className="i-ico" aria-hidden="true">{ICONS[it.id]}</span>}
-                  <span className="i-title">{it.title}</span>
+                  <span className="i-title">{it.tabTitle || it.title}</span>
                 </button>
               ))}
             </div>
           </div>
-
-          {studies.map((it) => (
-            <div className="issues-case-row" key={it.id}>
-              <button aria-selected={openId === it.id}
-                className={'issue-case' + (openId === it.id ? ' is-active' : '')}
-                style={{ '--strip': it.strip }}
-                onClick={() => setOpenId(openId === it.id ? null : it.id)}>
-                <span className="issue-case-bar" aria-hidden="true"></span>
-                <span className="issue-case-t">{it.title}</span>
-                <span className="issue-case-arrow" aria-hidden="true">&rarr;</span>
-              </button>
-            </div>
-          ))}
         </div>
 
-        {issue && (
-          <div className="issue-inline" key={issue.id}>
+        <div className="issue-inline" key={issue.id}>
             {issue.caseStudy ? (
-              <CaseStudyPanel issue={issue} panelRef={panelRef}
-                onClose={() => setOpenId(null)} />
+              <CaseStudyPanel issue={issue} panelRef={panelRef} />
             ) : issue.waterPanel || issue.livelihoodsPanel || issue.wastePanel ? (
-              <WaterPanel issue={issue} panelRef={panelRef}
-                onClose={() => setOpenId(null)} />
+              <WaterPanel issue={issue} panelRef={panelRef} />
             ) : (
               <article ref={panelRef} className={'issue-panel' + (issue.byCountry ? ' dense' : '')}>
-                <button className="i-close" onClick={() => setOpenId(null)} aria-label="Close">&times;</button>
                 <span className="strip" style={{ background: issue.strip }}></span>
                 <span className="i-kicker">{issue.kicker}</span>
                 <h2 className="i-h">{issue.title}</h2>
@@ -129,8 +115,7 @@
                 )}
               </article>
             )}
-          </div>
-        )}
+        </div>
       </div>
     );
   }

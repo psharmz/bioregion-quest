@@ -322,8 +322,8 @@
             onHover={setHoveredId} onPin={handlePin} />
         )}
         <header className="topbar">
-          <TitleBlock />
           <ViewSwitch view={view} setView={setView} />
+          <TitleBlock />
         </header>
         {view !== 'issues' && view !== 'polycrisis' && <InfoCard belt={activeUnit} pinned={!!pinnedId && pinnedId === activeId} goIssue={goIssue} />}
         {view === 'issues' && <IssuesView initialOpen={issueOpen} />}

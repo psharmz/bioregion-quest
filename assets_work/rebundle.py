@@ -91,6 +91,15 @@ manifest[ANIME_UUID] = {'mime': 'text/javascript', 'compressed': True,
 template = template.replace('<script type="text/babel"',
                             '<script src="%s"></script>\n  <script type="text/babel"' % ANIME_UUID, 1)
 
+# 2b-ii. Scroll layer: parallax drift + reveal-on-scroll. Plain DOM, no React,
+#        so it loads after the components and re-tags panels as they mount.
+SCROLLFX_UUID = 'scr0llfx0-0000-4000-8000-000000000011'
+scrollfx_src = open(os.path.join(HERE, 'scrollfx.js'), 'rb').read()
+manifest[SCROLLFX_UUID] = {'mime': 'text/javascript', 'compressed': True,
+                           'data': base64.b64encode(gzip.compress(scrollfx_src, 9)).decode()}
+template = template.replace('</body>',
+                            '  <script src="%s"></script>\n</body>' % SCROLLFX_UUID, 1)
+
 # 2c. Enlarge the template stylesheet's UI type to the Material-aligned scale.
 template = bump_type(template)
 
@@ -295,24 +304,7 @@ CSS = """
   .issue-tab.is-active::after { transform: scaleX(1); }
   .issue-tab:focus-visible { outline: none; }
 
-  /* a case study sits on its own line, set apart from the tab row */
   .issues-head { width: 100%; display: flex; flex-direction: column; align-items: center; }
-  .issues-case-row { display: flex; justify-content: center; margin-top: 14px; }
-  .issue-case { display: inline-flex; align-items: center; gap: 11px; cursor: pointer;
-    background: rgba(255,255,255,.46); border: 1px solid rgba(25,35,55,.16);
-    border-radius: 999px; padding: 7px 16px 7px 11px; margin: 0;
-    -webkit-tap-highlight-color: transparent; opacity: 0;
-    animation: cardRise .6s cubic-bezier(.2,.9,.3,1.12) .24s both;
-    transition: background .25s ease, border-color .25s ease, transform .15s ease; }
-  .issue-case:hover { background: rgba(255,255,255,.82); border-color: rgba(25,35,55,.3); }
-  .issue-case.is-active { background: #fff; border-color: rgba(25,35,55,.36); }
-  .issue-case-bar { width: 24px; height: 6px; border-radius: 6px; background: var(--strip); flex: none; }
-  .issue-case-t { font-family: var(--serif); font-style: italic; font-weight: 500;
-    font-size: clamp(15px, 1.7vw, 19px); line-height: 1.12; color: #2a3340; white-space: nowrap; }
-  .issue-case-arrow { font-family: var(--mono); font-size: 13px; color: var(--faint);
-    transition: transform .2s ease; }
-  .issue-case:hover .issue-case-arrow { transform: translateX(2px); }
-  .issue-case:focus-visible { outline: none; border-color: rgba(25,35,55,.45); }
 
   /* inline panel container — replaces the modal backdrop */
   .issue-inline { width: min(980px, 96vw); margin: 26px auto 0; display: flex;
@@ -433,11 +425,9 @@ CSS = """
 # --- embed the three expedition typefaces as base64 @font-face (single file, no CDN) ---
 # (TTF embedded directly; fontTools/brotli unavailable here to make woff2.)
 FONTSPEC = os.path.join(ROOT, '_fontspec')
-FONT_FACES = [
-    ('Lizbeth',    'Lizbeth.ttf'),
-    ('NotFond',    'NotFondOfFont.ttf'),
-    ('TradeWinds', 'TradeWinds-Regular.ttf'),
-]
+# Every type token now resolves to Arial MT, so nothing references these; keep
+# the list here (empty) so re-embedding is a one-line change if that reverts.
+FONT_FACES = []
 font_css = '\n  /* ---- embedded expedition typefaces (base64, no network) ---- */\n'
 for fam, fn in FONT_FACES:
     b64 = base64.b64encode(open(os.path.join(FONTSPEC, fn), 'rb').read()).decode()
@@ -454,26 +444,27 @@ THEME = """
    *  Near-black ground, one ember light, glacial cyan counterpoint.
    * ============================================================ */
   :root {
-    --bg:       #0E0F12;   /* page ground, near-black, cool cast */
-    --panel:    #15171B;   /* cards / solid glass panels */
-    --panel-2:  #1B1E23;   /* raised insets, figure bands */
-    --line:     #2A2C31;   /* hairlines, borders, dividers */
-    --ink:      #E9E6DF;   /* warm off-white body (>=16:1 on --bg) */
-    --faint:    #8A8F99;   /* muted labels, captions */
-    --muted:    #B7BCC6;   /* secondary body text (>=9:1 on --bg) */
-    --accent:    #A375E8;       /* primary light — violet */
-    --accent-rgb: 163, 117, 232; /* same, as an rgb triplet for glows/tints */
+    --bg:       #1A1D12;   /* page ground, dark olive */
+    --panel:    #21241A;   /* cards / solid glass panels */
+    --panel-2:  #282C20;   /* raised insets, figure bands */
+    --line:     #363A2B;   /* hairlines, borders, dividers */
+    --ink:      #E9E6DF;   /* warm off-white body (>=15:1 on --bg) */
+    --faint:    #93968A;   /* muted labels, captions */
+    --muted:    #BEC0B6;   /* secondary body text (>=9:1 on --bg) */
+    --accent:    #6C94D8;       /* primary light — blue */
+    --accent-rgb: 108, 148, 216; /* same, as an rgb triplet for glows/tints */
     --accent-2:  #6FB7C9;       /* GLACIAL cyan — cold counterpoint, rare */
-    --glass:     #15171B;  /* re-point: solid dark, not pastel glass */
-    --glass-brd: #2A2C31;
-    /* three expressive faces + one quiet body face */
-    --display: 'Lizbeth', system-ui, sans-serif;   /* headlines, swagger */
-    --label:   'NotFond', ui-monospace, monospace; /* field-notebook data */
-    --stamp:   'TradeWinds', system-ui, cursive;   /* rare wax-seal accent */
-    --mono:    'NotFond', ui-monospace, monospace; /* re-point: all data reads as logged */
-    --serif:   'Spectral', Georgia, serif;         /* quiet legible captions/notes */
-    --sans:    'Space Grotesk', system-ui, sans-serif; /* quiet legible body copy */
+    --glass:     #21241A;  /* re-point: solid dark, not pastel glass */
+    --glass-brd: #363A2B;
+    /* one typeface across every role; weight and tracking carry the hierarchy */
+    --display: 'Arial MT', Arial, Helvetica, sans-serif;
+    --label:   'Arial MT', Arial, Helvetica, sans-serif;
+    --stamp:   'Arial MT', Arial, Helvetica, sans-serif;
+    --mono:    'Arial MT', Arial, Helvetica, sans-serif;
+    --serif:   'Arial MT', Arial, Helvetica, sans-serif;
+    --sans:    'Arial MT', Arial, Helvetica, sans-serif;
   }
+  body, button, input, select, textarea { font-family: var(--sans); }
   body { background: var(--bg); color: var(--ink); }
 
   /* overlays: invert to deepen depth on dark rather than haze on light */
@@ -486,13 +477,14 @@ THEME = """
   /* wordmark anchored left, switcher a distinct right cluster; the hero
      reflows/restacks on narrow widths instead of being clipped by the tabs. */
   .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 9;
-    display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 24px; padding: 32px 42px 26px; pointer-events: none;
+    display: flex; flex-direction: column; align-items: stretch;
+    gap: 0; padding: 0 0 26px; pointer-events: none;
     /* scrim so long panels fade cleanly under the wordmark while scrolling */
     background: linear-gradient(to bottom,
-      rgba(14,15,18,.97) 0%, rgba(14,15,18,.88) 46%, rgba(14,15,18,0) 100%); }
+      rgba(26,29,18,.97) 0%, rgba(26,29,18,.88) 46%, rgba(26,29,18,0) 100%); }
   .topbar > * { pointer-events: auto; }
-  .title { position: static; max-width: none; flex: 1 1 auto; min-width: 0; }
+  .title { position: static; max-width: none; flex: 1 1 auto; min-width: 0;
+    padding: 26px 42px 0; }
   .title-stamp { display: block; font-family: var(--stamp); color: var(--accent);
     font-size: 20px; line-height: 1; letter-spacing: .01em; margin: 0 0 12px 2px;
     text-shadow: 0 0 20px rgba(var(--accent-rgb),.4);
@@ -503,22 +495,28 @@ THEME = """
   .dek { color: var(--muted); }
 
   /* view switcher: a dark control-panel object */
-  .views { position: static; flex: 0 0 auto; align-self: flex-start;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-    box-shadow: 0 12px 32px -18px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.04); }
-  .vw { font-family: var(--display); font-weight: 700; letter-spacing: .04em;
+  .views { position: static; width: 100%; display: flex; gap: 0; padding: 0;
+    background: var(--panel); border: 0; border-bottom: 1px solid var(--line);
+    border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 12px 32px -22px rgba(0,0,0,.85); }
+  .vw { flex: 1 1 0; justify-content: center; align-items: center; gap: 9px;
+    padding: 16px 12px; border-radius: 0;
+    font-family: var(--display); font-weight: 700; letter-spacing: .04em;
     font-size: 13px; color: var(--faint); }
+  .vw + .vw { box-shadow: inset 1px 0 0 var(--line); }
   .vw:hover { color: var(--ink); background: rgba(255,255,255,.05); }
-  .vw.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  .vw.on { color: var(--ink); background: rgba(255,255,255,.04);
+    box-shadow: inset 0 -2px 0 var(--accent); }
+  .vw + .vw.on { box-shadow: inset 1px 0 0 var(--line), inset 0 -2px 0 var(--accent); }
   .vw-k { font-family: var(--label); font-size: 10px; color: var(--accent); opacity: .75; }
   @media (max-width: 720px) {
-    .topbar { flex-wrap: wrap; gap: 14px; padding: 20px 16px 0; }
-    .views { order: 2; }
+    .topbar { gap: 0; padding: 0 0 12px; }
+    .title { padding: 18px 16px 0; }
+    .vw { padding: 13px 6px; font-size: 11px; gap: 6px; }
   }
 
   /* ================= info card ================= */
-  .infocard { background: var(--panel); border: 1px solid var(--line);
+  .infocard { top: 258px; background: var(--panel); border: 1px solid var(--line);
     backdrop-filter: none; -webkit-backdrop-filter: none;
     box-shadow: 0 26px 60px -32px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04); }
   /* far-west countries (Pakistan, Afghanistan): right-align the card so it
@@ -597,7 +595,7 @@ THEME = """
 
   /* ================= issues: stationary, edge-anchored nav (dark) ================= */
   /* fixed top, never vertically centered -> no leap when a panel opens */
-  .issues { display: block; place-items: unset; padding: 200px 42px 64px; }
+  .issues { display: block; place-items: unset; padding: 252px 42px 64px; }
   .issues-head { width: min(1100px, 94vw); margin: 0 auto; align-items: flex-start; }
   .issues-tabs { width: 100%; margin: 0; }
   .issues-tabs-track { justify-content: flex-start; width: auto; min-width: 0;
@@ -614,14 +612,8 @@ THEME = """
   .issue-tab.is-active .i-ico { opacity: 1; }
   .issue-tab::after { background: var(--tab, var(--accent)); }
   .issue-tab.is-active::after { box-shadow: 0 0 14px -1px var(--tab, var(--accent)); }
-  .issues-case-row { justify-content: flex-start; }
-  .issue-case { background: var(--panel); border: 1px solid var(--line); }
-  .issue-case:hover { background: var(--panel-2); border-color: var(--line); }
-  .issue-case.is-active { background: var(--panel-2); border-color: var(--accent); }
-  .issue-case-t { font-family: var(--serif); color: var(--ink); }
-  .issue-case-arrow { color: var(--accent); }
   .issue-inline { justify-content: flex-start; width: min(1100px, 94vw); margin: 30px auto 0; }
-  @media (max-width: 720px) { .issues { padding: 150px 16px 40px; } }
+  @media (max-width: 720px) { .issues { padding: 190px 16px 40px; } }
 
   /* ================= panels (generic issue + polycrisis) ================= */
   .issues .issue-panel, .polycrisis-view .issue-panel {
@@ -641,8 +633,6 @@ THEME = """
   .i-drivers li { color: var(--muted); border-color: var(--line); background: var(--panel-2); }
   .i-link { color: var(--accent); border-color: rgba(var(--accent-rgb),.4); background: rgba(var(--accent-rgb),.1); }
   .i-link:hover { background: rgba(var(--accent-rgb),.2); }
-  .i-close { color: var(--faint); }
-  .i-close:hover { color: var(--ink); }
   .issue-card { background: var(--panel); border: 1px solid var(--line);
     backdrop-filter: none; -webkit-backdrop-filter: none;
     box-shadow: 0 16px 40px -26px rgba(0,0,0,.85); }
@@ -711,17 +701,37 @@ THEME = """
   .wp .wp-brief-sec { border-top-color: var(--line); }
   .wp .wp-cty--photo .wp-cty-x { color: var(--muted); }
   .wp .wp-cty--photo .wp-cty-n { color: color-mix(in srgb, var(--c) 50%, var(--ink)); }
-  .wp .i-close { background: var(--panel-2); color: var(--faint);
-    box-shadow: 0 0 0 1px var(--line); }
-  .wp .i-close:hover { color: var(--ink); }
   .issues .i-section { border-top-color: var(--line); }
   .issues .i-section-t { color: var(--accent); }
   .issues .i-point { color: var(--muted); }
   .issues .i-point-lead { color: var(--ink); }
   .cs-body .cs-h { color: var(--ink); }
 
+  /* ================= scroll layer: parallax + reveal ================= */
+  /* a haze that drifts against the scroll, so the flat ground has depth */
+  .issues::before { content: ''; position: fixed; inset: -25% -10% auto -10%;
+    height: 130vh; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(58% 42% at 28% 18%, rgba(var(--accent-rgb),.13), transparent 70%),
+      radial-gradient(52% 40% at 80% 62%, rgba(111,183,201,.08), transparent 72%);
+    transform: translate3d(0, calc(var(--sy, 0) * -.14px), 0); will-change: transform; }
+  .issues-head, .issue-inline { position: relative; z-index: 1; }
+
+  /* photographs drift inside their frames as they cross the viewport */
+  .wp .wp-photo-img { transform: translate3d(0, var(--px, 0px), 0) scale(1.16);
+    transition: transform .3s ease-out; will-change: transform; }
+  .wp .wp-cty--photo:hover .wp-photo-img { transform: translate3d(0, var(--px, 0px), 0) scale(1.21); }
+
+  /* panel sections settle in as they scroll up */
+  .rv { opacity: 0; transform: translate3d(0, 26px, 0);
+    transition: opacity .6s cubic-bezier(.22,1,.36,1) var(--rv-d, 0ms),
+                transform .6s cubic-bezier(.22,1,.36,1) var(--rv-d, 0ms); }
+  .rv.rv-in { opacity: 1; transform: none; }
+
   @media (prefers-reduced-motion: reduce) {
     .title-stamp { animation: none !important; opacity: 1 !important; }
+    .rv { opacity: 1; transform: none; transition: none; }
+    .issues::before, .wp .wp-photo-img { transform: none; }
   }
 """
 
